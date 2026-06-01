@@ -37,6 +37,12 @@ tmp_*.py
 # Grammatika PDF va matn manbalari (saytga aloqasi yo'q)
 *.pdf
 
+# Eski root papkalar (web/ ichiga ko'chirilgan)
+/model/
+/utils/
+/templates/
+/static/
+
 # IDE / OS
 .cursor/
 .claude/
@@ -47,5 +53,4 @@ Desktop.ini
 *.swp
 
 # Legacy
-model/model.json
-templates/index.html
+web/ml/model.json

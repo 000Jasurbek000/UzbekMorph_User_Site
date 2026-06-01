@@ -2,6 +2,29 @@
 
 Django asosidagi web sayt: ochiq foydalanuvchi interfeysi, admin panel, Tensor FSM morfologik tahlil.
 
+## Loyiha tuzilmasi
+
+```
+├── manage.py
+├── config/              # Django sozlamalari
+├── data/                # Dataset va runtime ma'lumotlar
+│   └── admin_all_final.csv
+└── web/                 # Asosiy ilova (hammasi shu yerda)
+    ├── views.py         # Sahifalar va API
+    ├── urls.py
+    ├── models.py        # SQLite jadvallar
+    ├── db_service.py
+    ├── preprocess.py    # Matn va morfologiya yordamchi funksiyalar
+    ├── ml/              # Tensor FSM modeli
+    │   ├── tensor_fsm.py
+    │   ├── train.py
+    │   ├── predict.py
+    │   └── model_admin_v2.json
+    ├── templates/web/   # HTML shablonlar
+    ├── static/          # CSS, JS, rasmlar
+    └── migrations/
+```
+
 ## O'rnatish
 
 ```bash
@@ -12,11 +35,11 @@ python manage.py runserver
 
 Brauzer: http://127.0.0.1:8000/
 
-Admin panel: http://127.0.0.1:8000/admin/ (login: `.env.example` dagi `ADMIN_USERNAME` / `ADMIN_PASSWORD`)
+Admin panel: http://127.0.0.1:8000/admin/
 
 ## Production
 
-`.env.example` ni `.env` ga nusxalang va quyidagilarni o'zgartiring:
+`.env.example` ni `.env` ga nusxalang:
 
 - `DJANGO_DEBUG=False`
 - `DJANGO_SECRET_KEY`
@@ -27,18 +50,9 @@ Admin panel: http://127.0.0.1:8000/admin/ (login: `.env.example` dagi `ADMIN_USE
 python manage.py collectstatic --noinput
 ```
 
-## Tuzilma
+## Model o'rgatish (CLI)
 
-- `config/` — Django sozlamalari
-- `web/` — sahifalar, API, SQLite modellari
-- `model/` — Tensor FSM modeli
-- `static/` — CSS, JS, rasmlar
-- `data/admin_all_final.csv` — o'quv dataseti
-- `model/model_admin_v2.json` — tayyor model
-
-## Imkoniyatlar
-
-- Bosh sahifa va imkoniyatlar sahifalari
-- Morfologik tahlil, taqqoslash, model baholash
-- Admin: o'rgatish, batch segmentatsiya, affiks statistikasi
-- SQLite3 ma'lumotlar bazasi va ZIP eksport
+```bash
+python web/ml/train.py --data data/admin_all_final.csv --out web/ml/model_admin_v2.json
+python web/ml/predict.py --model web/ml/model_admin_v2.json --word kitoblarimdan
+```

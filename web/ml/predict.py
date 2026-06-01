@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from model.tensor_fsm import TensorFSM
+from web.ml.tensor_fsm import TensorFSM
 
 
 def load_model(model_path: str) -> TensorFSM:
@@ -26,7 +26,7 @@ def evaluate_dataset(model: TensorFSM, data_path: str, fmt: str = "auto") -> dic
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Tensor FSM prediction or evaluation")
-    parser.add_argument("--model", default="model/model_admin_v2.json", help="Path to model JSON")
+    parser.add_argument("--model", default="web/ml/model_admin_v2.json", help="Path to model JSON")
     parser.add_argument("--word", help="Single word to segment")
     parser.add_argument("--test-data", help="Dataset path for evaluation")
     parser.add_argument(

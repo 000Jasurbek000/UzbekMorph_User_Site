@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List
 
-from utils.preprocess import (
+from web.preprocess import (
     CASE_SUFFIXES,
     CORE_STATES,
     DERIVATIONAL_SUFFIXES,

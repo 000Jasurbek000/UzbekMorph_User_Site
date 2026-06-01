@@ -55,8 +55,8 @@ def admin_logout_view(request):
     request.session.flush()
     return redirect("/")
 
-from model.tensor_fsm import TensorFSM, refine_suffix_segments
-from utils.preprocess import (
+from web.ml.tensor_fsm import TensorFSM, refine_suffix_segments
+from web.preprocess import (
     CASE_SUFFIXES,
     DERIVATIONAL_SUFFIXES,
     NUMERAL_SUFFIXES,
@@ -1671,7 +1671,7 @@ def batch_download(request):
 
 @csrf_exempt
 def upload_model(request):
-    """JSON model faylini model/ papkasiga yuklash"""
+    """JSON model faylini web/ml/ papkasiga yuklash"""
     if request.method != "POST":
         return JsonResponse({"error": "POST talab qilinadi."}, status=405)
 
@@ -1682,7 +1682,7 @@ def upload_model(request):
     if not f.name.lower().endswith(".json"):
         return JsonResponse({"error": "Faqat JSON fayl yuklanadi."}, status=400)
 
-    save_dir = Path(settings.BASE_DIR) / "model"
+    save_dir = Path(settings.BASE_DIR) / "web" / "ml"
     save_dir.mkdir(exist_ok=True)
     save_path = save_dir / f.name
 

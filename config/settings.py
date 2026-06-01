@@ -63,13 +63,12 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Model paths
-DEFAULT_MODEL_PATH = str(BASE_DIR / "model" / "model_admin_v2.json")
+DEFAULT_MODEL_PATH = str(BASE_DIR / "web" / "ml" / "model_admin_v2.json")
 DEFAULT_DATA_PATH = str(BASE_DIR / "data" / "admin_all_final.csv")
 
 # Production: o'qitish kodi va admin parol muhit o'zgaruvchilaridan

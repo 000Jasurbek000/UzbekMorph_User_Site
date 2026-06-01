@@ -4,17 +4,17 @@ import argparse
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from model.tensor_fsm import TensorFSM
+from web.ml.tensor_fsm import TensorFSM
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train Tensor FSM for Uzbek morphological segmentation")
     parser.add_argument("--data", default="data/admin_all_final.csv", help="Dataset path")
-    parser.add_argument("--out", default="model/model_admin_v2.json", help="Output model path")
+    parser.add_argument("--out", default="web/ml/model_admin_v2.json", help="Output model path")
     parser.add_argument(
         "--format",
         default="auto",
