@@ -28,7 +28,8 @@ logs/
 data/pdf_extracts/
 data/lexuz_*.csv
 data/merged_*.csv
-data/admin_all (*)
+data/admin_all (3)_*
+data/admin_all (4)_*
 
 # Temp / test skriptlar
 tmp_*.py
