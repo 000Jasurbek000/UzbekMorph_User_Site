@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" role="img" aria-label="UzbekMorph">
+  <defs>
+    <linearGradient id="umGradL" x1="2" y1="2" x2="58" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="45%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0,1)">
+    <path fill="url(#umGradL)" d="M4 5h9v17c0 5.5 3.5 9 9 9h1.5c5.5 0 9-3.5 9-9V5h9v17c0 10.5-8 18-18.5 18h-1C2 40 2 31.5 2 22V5h2zm29 0h7l6.5 11.5L53 5h7v33h-8.5V20.5L38.5 33h-3.5L24.5 20.5V38H16V5h9z"/>
+    <rect x="53" y="7" width="2.8" height="2.8" rx=".5" fill="#d1fae5"/>
+    <rect x="56.5" y="5" width="2.2" height="2.2" rx=".4" fill="#ecfdf5"/>
+  </g>
+  <text x="66" y="27" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" letter-spacing="-.45">
+    <tspan fill="#f8fafc">Uzbek</tspan><tspan fill="#6ee7b7">Morph</tspan>
+  </text>
+</svg>

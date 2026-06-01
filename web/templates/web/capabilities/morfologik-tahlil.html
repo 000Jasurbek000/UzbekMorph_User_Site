@@ -1,0 +1,40 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">So'z kiriting</div>
+    <div class="input-row">
+      <input id="wordInput" class="tool-input mono" type="text" value="kitoblarimdan" placeholder="Masalan: maktablarimizdagi..." />
+      <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-diagram-3"></i> Tahlil qilish</button>
+    </div>
+    <div class="ex-pills">{% for w in example_words %}<span class="ex-pill">{{ w }}</span>{% endfor %}</div>
+  </div>
+  <div class="panel"><div class="panel-title">Morfemalar</div><div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-diagram-3"></i>So'z kiriting</div></div></div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+const input = document.getElementById('wordInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn');
+async function run() {
+  const word = input.value.trim(); if (!word) return;
+  UM.showLoading(box); btn.disabled = true;
+  try {
+    const r = await fetch('/api/analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':UM.csrf()}, body: JSON.stringify({word}) });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); return; }
+    box.innerHTML = `<div class="live-word">${UM.escapeHtml(d.word)}</div><div class="seg-row">${d.segment_info.map(UM.segBadge).join('')}</div>
+      <div class="metric-row" style="justify-content:center;margin-top:16px">
+        ${UM.statChip('Ishonchlilik', UM.pct(d.confidence), 'var(--green-dark)')}
+        ${UM.statChip('Qamrov', UM.pct(d.coverage), 'var(--blue)')}
+        ${UM.statChip("Bo'laklar", d.segments.length)}
+      </div>`;
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+input.addEventListener('keydown', e => { if (e.key==='Enter') run(); });
+UM.bindExamples('.ex-pill', input, run);
+</script>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">TXT yoki TSV fayl yuklang</div>
+    <p style="color:var(--text-3);font-size:.92rem;margin-bottom:16px">Har qatorda bitta token bo'lgan .txt yoki .tsv fayl. Model har bir so'zni segmentlaydi va CSV natija tayyorlanadi.</p>
+    <input id="fileInput" type="file" accept=".txt,.tsv" class="tool-input" style="padding:10px" />
+    <div style="margin:16px 0">
+      <label style="font-size:.85rem;color:var(--text-3);display:flex;justify-content:space-between;margin-bottom:8px">
+        <span>Ishonchlilik chegarasi (threshold)</span><strong id="thresholdVal">0.35</strong>
+      </label>
+      <input id="thresholdSlider" type="range" min="0" max="1" step="0.05" value="0.35" style="width:100%;accent-color:var(--green)" />
+    </div>
+    <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-file-earmark-arrow-up"></i> Tahlil qilish</button>
+    <div id="infoBox" class="hidden" style="margin-top:14px;padding:12px 16px;border-radius:12px;font-size:.88rem"></div>
+  </div>
+  <div class="panel"><div class="panel-title">Natija</div><div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-collection"></i>Fayl tanlang</div></div></div>
+</div></section>
+
+<div id="codeModal" class="code-modal hidden" role="dialog" aria-modal="true" aria-labelledby="codeModalTitle">
+  <div class="code-modal-backdrop" id="codeModalBackdrop"></div>
+  <div class="code-modal-card">
+    <div class="code-modal-head">
+      <h3 id="codeModalTitle"><i class="bi bi-shield-lock"></i> CSV yuklab olish</h3>
+      <button type="button" class="code-modal-close" id="codeModalClose" aria-label="Yopish"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <p class="code-modal-desc">Natijani yuklab olish uchun maxsus kodni kiriting.</p>
+    <input id="codeInput" type="password" class="tool-input mono" placeholder="Yuklab olish kodi" autocomplete="off" />
+    <p id="codeError" class="code-modal-error hidden"></p>
+    <div class="code-modal-actions">
+      <button type="button" class="btn btn-outline" id="codeCancelBtn">Bekor qilish</button>
+      <button type="button" class="btn btn-primary" id="codeConfirmBtn"><i class="bi bi-download"></i> Yuklab olish</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const fileInput = document.getElementById('fileInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn'), info = document.getElementById('infoBox');
+let pendingDownloadUrl = '';
+
+document.getElementById('thresholdSlider').addEventListener('input', e => document.getElementById('thresholdVal').textContent = parseFloat(e.target.value).toFixed(2));
+
+function openCodeModal(url) {
+  pendingDownloadUrl = url;
+  document.getElementById('codeInput').value = '';
+  document.getElementById('codeError').classList.add('hidden');
+  document.getElementById('codeModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('codeInput').focus(), 50);
+}
+function closeCodeModal() {
+  document.getElementById('codeModal').classList.add('hidden');
+  pendingDownloadUrl = '';
+}
+function confirmDownload() {
+  const code = document.getElementById('codeInput').value.trim();
+  const errEl = document.getElementById('codeError');
+  if (!code) {
+    errEl.textContent = 'Yuklab olish kodini kiriting.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!pendingDownloadUrl) return;
+  const sep = pendingDownloadUrl.includes('?') ? '&' : '?';
+  window.location.href = `${pendingDownloadUrl}${sep}code=${encodeURIComponent(code)}`;
+  closeCodeModal();
+}
+
+document.getElementById('codeModalClose').addEventListener('click', closeCodeModal);
+document.getElementById('codeModalBackdrop').addEventListener('click', closeCodeModal);
+document.getElementById('codeCancelBtn').addEventListener('click', closeCodeModal);
+document.getElementById('codeConfirmBtn').addEventListener('click', confirmDownload);
+document.getElementById('codeInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmDownload();
+  if (e.key === 'Escape') closeCodeModal();
+});
+
+async function run() {
+  const file = fileInput.files[0];
+  if (!file) { UM.showError(box, 'Avval fayl tanlang.'); return; }
+  UM.showLoading(box); btn.disabled = true;
+  info.classList.remove('hidden'); info.style.cssText = 'margin-top:14px;padding:12px 16px;border-radius:12px;font-size:.88rem;background:#ecfdf5;border:1px solid #a7f3d0;color:var(--green-dark)';
+  info.textContent = 'Tokenlar qayta ishlanmoqda...';
+  const fd = new FormData(); fd.append('file', file); fd.append('threshold', document.getElementById('thresholdSlider').value);
+  try {
+    const r = await fetch('/api/batch/segment/', { method:'POST', headers:{'X-CSRFToken':UM.csrf()}, body: fd });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); info.style.cssText='background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:12px;border-radius:12px'; info.textContent=d.error; return; }
+    info.style.cssText='background:#ecfdf5;border:1px solid #a7f3d0;color:var(--green-dark);padding:12px;border-radius:12px';
+    info.textContent = `${d.name} tayyor — ${d.total_tokens} token, ${d.delete_tokens} DELETE`;
+    const rows = d.preview.map(row => `<tr><td class="mono">${UM.escapeHtml(row.word)}</td><td>${row.action}</td><td>${UM.escapeHtml(row.segments||'—')}</td><td style="color:var(--text-3)">${UM.escapeHtml(row.comment||'')}</td></tr>`).join('');
+    box.innerHTML = `<div class="metric-row">${UM.statChip('Jami',d.total_tokens)}${UM.statChip('KEEP',d.keep_tokens,'var(--green-dark)')}${UM.statChip('DELETE',d.delete_tokens,'var(--red)')}</div>
+      <p style="margin:16px 0"><button type="button" class="btn btn-primary" id="csvDownloadBtn"><i class="bi bi-download"></i> CSV yuklab olish</button></p>
+      <p style="font-size:.82rem;color:var(--text-4);margin:-8px 0 16px">Yuklab olish uchun maxsus kod talab qilinadi.</p>
+      <div class="data-table-wrap"><table class="data-table"><thead><tr><th>So'z</th><th>Action</th><th>Segments</th><th>Izoh</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    document.getElementById('csvDownloadBtn').addEventListener('click', () => openCodeModal(d.download_url));
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+</script>
+{% endblock %}

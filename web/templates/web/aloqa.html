@@ -1,0 +1,98 @@
+{% extends "web/public_base.html" %}
+{% block title %}Aloqa — UzbekMorph{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Bosh sahifa</a> <i class="bi bi-chevron-right"></i> <span>Aloqa</span></div>
+    <h1>Biz bilan <span>aloqa</span></h1>
+    <p>Savol, taklif yoki hamkorlik bo'yicha murojaat qiling. Xabaringizni tez orada ko'rib chiqamiz.</p>
+  </div>
+</section>
+
+<section class="info-page">
+  <div class="container">
+    <div class="contact-grid">
+      <div class="contact-info">
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-geo-alt"></i> Manzil</div>
+          <p class="info-text">Toshkent sh., O'zbekiston<br/>100000</p>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-envelope"></i> Email</div>
+          <p class="info-text"><a href="mailto:info@uzbekmorph.uz" style="color:var(--green-dark);font-weight:600">info@uzbekmorph.uz</a></p>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-telephone"></i> Telefon</div>
+          <p class="info-text"><a href="tel:+998901234567" style="color:var(--green-dark);font-weight:600">+998 90 123 45 67</a></p>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-clock"></i> Ish vaqti</div>
+          <p class="info-text">Dushanba — Juma: 09:00 — 18:00<br/>Shanba — Yakshanba: dam olish</p>
+        </div>
+      </div>
+
+      <div class="panel contact-form-panel">
+        <div class="panel-title"><i class="bi bi-chat-dots"></i> Xabar yuborish</div>
+        <form id="contactForm" class="contact-form">
+          <div class="form-row">
+            <label for="contactName">Ismingiz</label>
+            <input id="contactName" type="text" class="tool-input" placeholder="Masalan: Ali Valiyev" required />
+          </div>
+          <div class="form-row">
+            <label for="contactEmail">Email</label>
+            <input id="contactEmail" type="email" class="tool-input" placeholder="masalan@mail.uz" required />
+          </div>
+          <div class="form-row">
+            <label for="contactSubject">Mavzu</label>
+            <input id="contactSubject" type="text" class="tool-input" placeholder="Savol yoki taklif mavzusi" />
+          </div>
+          <div class="form-row">
+            <label for="contactMessage">Xabar</label>
+            <textarea id="contactMessage" class="tool-textarea" placeholder="Xabaringizni yozing..." required></textarea>
+          </div>
+          <div id="contactAlert" class="hidden"></div>
+          <button type="submit" class="btn btn-primary btn-lg" id="contactBtn"><i class="bi bi-send"></i> Yuborish</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('contactForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('contactBtn');
+  const alertEl = document.getElementById('contactAlert');
+  btn.disabled = true;
+  alertEl.className = 'hidden';
+  const payload = {
+    name: document.getElementById('contactName').value.trim(),
+    email: document.getElementById('contactEmail').value.trim(),
+    subject: document.getElementById('contactSubject').value.trim(),
+    message: document.getElementById('contactMessage').value.trim(),
+  };
+  try {
+    const r = await fetch('/api/contact/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': UM.csrf() },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (d.error) {
+      alertEl.className = 'alert-error';
+      alertEl.textContent = d.error;
+      return;
+    }
+    alertEl.className = 'alert-success';
+    alertEl.textContent = d.message;
+    document.getElementById('contactForm').reset();
+  } catch(err) {
+    alertEl.className = 'alert-error';
+    alertEl.textContent = 'Tarmoq xatosi: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

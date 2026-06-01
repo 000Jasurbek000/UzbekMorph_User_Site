@@ -1,0 +1,45 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+
+  {% if not model_loaded %}
+  <div class="alert-error"><i class="bi bi-exclamation-triangle"></i> Model hozircha yuklanmagan.</div>
+  {% endif %}
+
+  {% if metrics %}
+  <div class="panel">
+    <div class="panel-title">Model ko'rsatkichlari</div>
+    <p style="color:var(--text-3);font-size:.9rem;margin-bottom:18px">Dataset: <strong>{{ metrics.dataset_name }}</strong> · FSM holatlari: <strong>{{ metrics.fsm_states }}</strong></p>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="sv">{{ metrics.total_words_display }}</div><div class="sl">O'quv misollar</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.word_accuracy }}%</div><div class="sl">So'z aniqligi</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.state_accuracy }}%</div><div class="sl">Holat aniqligi</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.boundary_f1 }}%</div><div class="sl">Boundary F1</div></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-chip"><div class="mc-lbl">Precision</div><div class="mc-val">{{ metrics.boundary_precision }}%</div></div>
+      <div class="metric-chip"><div class="mc-lbl">Recall</div><div class="mc-val">{{ metrics.boundary_recall }}%</div></div>
+      <div class="metric-chip"><div class="mc-lbl">O'rtacha ishonch</div><div class="mc-val">{{ metrics.average_confidence }}%</div></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="stats-grid">
+    {% for s in stats %}
+    <div class="stat-box"><div class="sv">{{ s.val }}</div><div class="sl">{{ s.lbl }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <div class="panel-title">Texnologiya</div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:12px;color:var(--text-2);font-size:.95rem">
+      <li><i class="bi bi-check-circle-fill" style="color:var(--green)"></i> Tensor FSM (cheklangan holatli avtomat) texnologiyasi</li>
+      <li><i class="bi bi-check-circle-fill" style="color:var(--green)"></i> Harfma-harf morfologik holat aniqlash</li>
+      <li><i class="bi bi-check-circle-fill" style="color:var(--green)"></i> O'zbek tili morfemalar bazasi bilan o'qitilgan</li>
+      <li><i class="bi bi-check-circle-fill" style="color:var(--green)"></i> Real vaqtda so'z va matn tahlili</li>
+    </ul>
+  </div>
+</div></section>
+{% endblock %}

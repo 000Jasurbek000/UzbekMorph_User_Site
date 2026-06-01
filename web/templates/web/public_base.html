@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}UzbekMorph{% endblock %}</title>
+  <link rel="icon" href="{% static 'image/logo-icon.svg' %}" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <link href="{% static 'css/public.css' %}" rel="stylesheet" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      {% include "web/includes/brand_logo.html" %}
+      <nav class="header-nav" id="headerNav">
+        <a href="/" {% if nav_home %}class="active"{% endif %}>Bosh sahifa</a>
+        <a href="/imkoniyatlar/" {% if nav_capabilities %}class="active"{% endif %}>Imkoniyatlar</a>
+        <a href="/biz-haqimizda/" {% if nav_about %}class="active"{% endif %}>Biz haqimizda</a>
+        <a href="/aloqa/" {% if nav_contact %}class="active"{% endif %}>Aloqa</a>
+      </nav>
+      <div class="header-actions">
+        <button class="nav-toggle" id="navToggle" aria-label="Menyu"><i class="bi bi-list"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid-simple">
+      <span>© 2026 <a href="/">UzbekMorph</a></span>
+      <div class="footer-links">
+        <a href="/imkoniyatlar/">Imkoniyatlar</a>
+        <a href="/biz-haqimizda/">Biz haqimizda</a>
+        <a href="/aloqa/">Aloqa</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/public-tools.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

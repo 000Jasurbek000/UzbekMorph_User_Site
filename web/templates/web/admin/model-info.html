@@ -1,0 +1,139 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block title %}To'liq ma'lumot{% endblock %}
+{% block nav_model_info %}active{% endblock %}
+{% block topbar_title %}Model ichki jarayoni — To'liq ma'lumot{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/admin/model-info.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+<div class="adm-page">
+  <div class="adm-page-head">
+    <a href="/admin/dashboard/" class="adm-back"><i class="bi bi-chevron-left"></i> Dashboard</a>
+    <div class="section-tag"><i class="bi bi-journal-code me-1"></i>To'liq ma'lumot</div>
+    <h1 class="adm-page-title">Tensor FSM modeli qanday ishlaydi?</h1>
+    <p class="adm-page-sub">UzbekMorph ichki jarayoni: har bir so'z harfma-harf o'qiladi, FSM holatlari ketma-ketligi hosil qilinadi va morfemalar ajratiladi.</p>
+  </div>
+
+  <div class="info-grid">
+    <div>
+      <div class="info-card">
+        <h3><i class="bi bi-diagram-3" style="color:var(--brand-primary)"></i> Umumiy arxitektura</h3>
+        <p>Tensor FSM — cheklangan holatli avtomat (Finite State Machine). Har bir harf uchun model eng ehtimoliy morfologik holatni tanlaydi. Holatlar o'rtasidagi o'tishlar va emissiyalar o'quv datasetidan o'rganiladi.</p>
+        <ul>
+          <li><strong>O'qitish:</strong> CSV datasetdagi so'z + segmentlar + holatlar asosida</li>
+          <li><strong>Decoding:</strong> Yangi so'z uchun har bir harfga argmax holat tanlanadi</li>
+          <li><strong>Segmentatsiya:</strong> Holat o'zgarish nuqtalarida morfema chegarasi qo'yiladi</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3><i class="bi bi-arrow-repeat" style="color:var(--brand-primary)"></i> Ichki jarayon (6 bosqich)</h3>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-num">1</div>
+            <div>
+              <h4>So'z normalizatsiyasi</h4>
+              <p>Kiruvchi so'z kichik harfga o'tkaziladi, maxsus belgilar saqlanadi. Prefiks va suffixlar aniqlash uchun tayyorlanadi.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">2</div>
+            <div>
+              <h4>Alifbo va holatlar</h4>
+              <p>Model alifbosi datasetdan quriladi. Holatlar: ROOT, STEM, PREFIX, DERIVATIONAL, PLURAL, POSSESSIVE, CASE va boshqalar.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">3</div>
+            <div>
+              <h4>Har bir harf uchun decoding</h4>
+              <p>So'z harfma-harf o'qiladi. Har bir pozitsiyada model emissiya ehtimolligiga ko'ra eng yuqori holatni tanlaydi (argmax).</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">4</div>
+            <div>
+              <h4>Holat ketma-ketligi</h4>
+              <p>Masalan: PREFIX → STEM → PLURAL → POSSESSIVE → CASE. Bu ketma-ketlik morfema tuzilishini aks ettiradi.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">5</div>
+            <div>
+              <h4>Chegara aniqlash</h4>
+              <p>Ketma-ket holat o'zgarishlari morfema chegaralarini belgilaydi. Har bir segment teg (tag), subtype va kod bilan belgilanadi.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-num">6</div>
+            <div>
+              <h4>Natija va ishonchlilik</h4>
+              <p>Segmentlar, teglar va ishonchlilik bahosi qaytariladi. Past ishonchli tokenlar batch rejimida DELETE deb belgilanishi mumkin.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3><i class="bi bi-braces" style="color:var(--brand-primary)"></i> Model JSON tuzilmasi</h3>
+        <p>Yuklab olingan fayl quyidagi asosiy qismlardan iborat:</p>
+        <div class="code-block">{
+  "alphabet": ["a", "b", ...],      // model alifbosi
+  "states": ["ROOT", "STEM", ...],  // FSM holatlari
+  "transitions": { ... },           // holatdan holatga o'tishlar
+  "emissions": { ... },             // harf + holat ehtimolliklari
+  "metadata": { ... }               // o'qitish vaqtidagi statistika
+}</div>
+        <p style="margin-top:12px">Faylni matn muharriri yoki JSON viewerda ochib, qaysi harflar qaysi holatlarga biriktirilganini ko'rishingiz mumkin.</p>
+      </div>
+
+      <div class="download-box">
+        <h3 style="font-size:1.05rem;font-weight:800;color:var(--text);margin-bottom:6px">
+          <i class="bi bi-download"></i> Model faylini yuklab olish
+        </h3>
+        <p>Faol model JSON faylini yuklab oling va ichki holatlar, o'tishlar hamda emissiyalarni o'rganing.</p>
+        {% if model_loaded %}
+        <a href="/admin/model/download/" class="btn-brand btn px-4 py-2">
+          <i class="bi bi-file-earmark-code me-2"></i>Modelni yuklab olish (JSON)
+        </a>
+        <a href="/admin/dataset/download/" class="btn-outline-brand btn px-4 py-2 mt-2">
+          <i class="bi bi-table me-2"></i>Datasetni yuklab olish (CSV)
+        </a>
+        <p style="margin-top:12px;font-size:.78rem">Faol model: <code>{{ model_path|default:"—" }}</code></p>
+        <p style="font-size:.78rem;margin-top:4px">Faol dataset: <code>{{ data_path|default:"—" }}</code></p>
+        {% else %}
+        <div class="alert-dark-danger p-3" style="font-size:.88rem">Model hozircha yuklanmagan. Avval <a href="/admin/train/" style="color:var(--brand-dark)">O'rgatish</a> bo'limidan modelni yuklang.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside>
+      <div class="info-card">
+        <h3><i class="bi bi-info-circle"></i> Faol model</h3>
+        <ul class="meta-list">
+          <li><span>Holat</span><strong>{% if model_loaded %}Faol{% else %}Yuklanmagan{% endif %}</strong></li>
+          <li><span>FSM holatlari</span><strong>{{ model_info.fsm_states|default:"—" }}</strong></li>
+          <li><span>Alifbo hajmi</span><strong>{{ model_info.alphabet_size|default:"—" }}</strong></li>
+          <li><span>Model fayli</span><strong>{{ model_info.model_name|default:"—" }}</strong></li>
+          <li><span>Dataset</span><strong>{{ model_info.dataset_name|default:"—" }}</strong></li>
+          <li><span>O'quv misollar</span><strong>{{ model_info.total_words_display|default:"—" }}</strong></li>
+          <li><span>So'z aniqligi</span><strong>{{ model_info.word_accuracy_display|default:"—" }}</strong></li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3><i class="bi bi-lightbulb"></i> Foydali havolalar</h3>
+        <ul>
+          <li><a href="/admin/analyze/" style="color:var(--brand-dark)">Morfologik tahlil</a> — jonli sinov</li>
+          <li><a href="/admin/evaluate/" style="color:var(--brand-dark)">Model baholash</a> — ko'rsatkichlar</li>
+          <li><a href="/admin/train/" style="color:var(--brand-dark)">O'rgatish</a> — yangi model</li>
+          <li><a href="/admin/affixes/" style="color:var(--brand-dark)">Affikslar</a> — dataset statistikasi</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

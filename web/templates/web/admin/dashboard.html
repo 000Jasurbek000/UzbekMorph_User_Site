@@ -1,0 +1,245 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block nav_home %}active{% endblock %}
+{% block topbar_title %}Bosh sahifa — Admin panel{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+<div class="dash-wrap">
+
+  <!-- Welcome banner -->
+  <div class="welcome-banner">
+    <div>
+      <div class="welcome-tag">🔐 Admin Panel · UzbekMorph</div>
+      <div class="welcome-title">Xush kelibsiz, Admin! 👋</div>
+      <div class="welcome-sub">Tensor FSM morfologik tahlil tizimini boshqarish paneli. So'zlarni tahlil qiling, modelni o'rgating va natijalarni baholang.</div>
+      <div class="welcome-actions">
+        <a href="/admin/analyze/" class="btn-brand btn px-4 py-2" style="font-size:.875rem;">
+          <i class="bi bi-search me-2"></i>Tahlilni boshlash
+        </a>
+        <a href="/admin/evaluate/" class="btn-outline-brand btn px-4 py-2" style="font-size:.875rem;">
+          <i class="bi bi-bar-chart-line me-2"></i>Model baholash
+        </a>
+      </div>
+    </div>
+    <div class="welcome-illus">🧬</div>
+  </div>
+
+  <!-- Quick analyze -->
+  <div class="quick-bar">
+    <span class="quick-label"><i class="bi bi-lightning-charge-fill" style="color:var(--brand-primary);"></i> Tezkor tahlil:</span>
+    <input id="quickWord" class="quick-input" type="text" placeholder="So'z kiriting... (Enter yoki tugma)" />
+    <button class="quick-btn" id="quickBtn">
+      <i class="bi bi-search"></i> Tahlil qilish
+    </button>
+    <div class="quick-examples">
+      Misol:
+      <a href="#" onclick="fillQuick('kitoblarimizdan')">kitoblarimizdan</a>,
+      <a href="#" onclick="fillQuick('o\'qituvchilaringiz')">o'qituvchilaringiz</a>,
+      <a href="#" onclick="fillQuick('tashkilotlarning')">tashkilotlarning</a>,
+      <a href="#" onclick="fillQuick('nogironligi')">nogironligi</a>
+    </div>
+  </div>
+
+  <!-- Quick analyze inline result -->
+  <div id="quickResult" style="display:none;margin-bottom:24px;">
+    <div class="panel" style="position:relative;">
+      <div class="panel-header" style="margin-bottom:14px;">
+        <div class="panel-title"><i class="bi bi-search"></i> Tahlil natijasi</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <a id="qrFullLink" href="#" class="panel-link" style="font-size:.78rem;">To'liq tahlilga → </a>
+          <button onclick="document.getElementById('quickResult').style.display='none'" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:1rem;padding:0;"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="qrLoading" style="display:none;text-align:center;padding:24px 0;">
+        <div class="spinner-border spinner-brand" style="width:2rem;height:2rem;"></div>
+        <div style="color:#64748b;font-size:.85rem;margin-top:10px;">Tahlil qilinmoqda...</div>
+      </div>
+
+      <!-- Error -->
+      <div id="qrError" style="display:none;" class="alert-dark-danger p-3 mb-2" style="font-size:.85rem;">
+        <i class="bi bi-exclamation-triangle me-2"></i><span id="qrErrorText"></span>
+      </div>
+
+      <!-- Result body -->
+      <div id="qrBody" style="display:none;">
+        <!-- Word header -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <div>
+            <div id="qrWord" style="font-size:1.8rem;font-weight:800;color:#0f172a;font-family:'JetBrains Mono',monospace;line-height:1.2;"></div>
+            <div id="qrSegmented" style="font-size:1rem;color:var(--brand-primary);font-weight:600;font-family:'JetBrains Mono',monospace;margin-top:4px;"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:10px;padding:8px 14px;text-align:center;">
+              <div style="font-size:.62rem;color:#64748b;font-weight:600;text-transform:uppercase;">Ishonchlilik</div>
+              <div id="qrConf" style="font-size:1.1rem;font-weight:800;color:var(--brand-dark);"></div>
+            </div>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 14px;text-align:center;">
+              <div style="font-size:.62rem;color:#64748b;font-weight:600;text-transform:uppercase;">Bo'laklar</div>
+              <div id="qrCount" style="font-size:1.1rem;font-weight:800;color:#2563eb;"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Segment badges -->
+        <div id="qrBadges" style="margin-bottom:14px;"></div>
+        <!-- Mini breakdown -->
+        <table id="qrTable" style="width:100%;border-collapse:collapse;"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    {% for s in stats %}
+    {% if s.raw != None %}
+      {% if s.raw >= 0.9 %}
+        {% with ic_bg="rgba(16,185,129,.12)" ic_col="#10b981" %}
+        <div class="stat-card">
+          <div class="stat-icon" style="background:{{ ic_bg }};"><i class="bi {{ s.icon }}" style="color:{{ ic_col }};"></i></div>
+          <div class="stat-val" style="color:{{ ic_col }};">{{ s.val }}</div>
+          <div class="stat-lbl">{{ s.lbl }}</div>
+        </div>
+        {% endwith %}
+      {% elif s.raw >= 0.7 %}
+        {% with ic_bg="rgba(245,158,11,.12)" ic_col="#f59e0b" %}
+        <div class="stat-card">
+          <div class="stat-icon" style="background:{{ ic_bg }};"><i class="bi {{ s.icon }}" style="color:{{ ic_col }};"></i></div>
+          <div class="stat-val" style="color:{{ ic_col }};">{{ s.val }}</div>
+          <div class="stat-lbl">{{ s.lbl }}</div>
+        </div>
+        {% endwith %}
+      {% else %}
+        {% with ic_bg="rgba(239,68,68,.12)" ic_col="#f87171" %}
+        <div class="stat-card">
+          <div class="stat-icon" style="background:{{ ic_bg }};"><i class="bi {{ s.icon }}" style="color:{{ ic_col }};"></i></div>
+          <div class="stat-val" style="color:{{ ic_col }};">{{ s.val }}</div>
+          <div class="stat-lbl">{{ s.lbl }}</div>
+        </div>
+        {% endwith %}
+      {% endif %}
+    {% else %}
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(99,102,241,.12);"><i class="bi {{ s.icon }}" style="color:#818cf8;"></i></div>
+        <div class="stat-val">{{ s.val }}</div>
+        <div class="stat-lbl">{{ s.lbl }}</div>
+      </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Ma'lumotlar bazasi eksporti -->
+  <div class="db-export-panel">
+    <div class="db-export-info">
+      <div class="db-export-title"><i class="bi bi-database-fill-check"></i> SQLite ma'lumotlar bazasi</div>
+      <p class="db-export-desc">Eng oxirgi o'zgarishlar bilan to'liq bazani yuklab oling: faollik, affikslar, suffix statistikasi, model samaradorligi, o'rgatish tarixi va faol model/dataset fayllari.</p>
+      <div class="db-export-meta">
+        <span><i class="bi bi-file-earmark-code"></i> Model: <strong>{{ model_path|default:"—" }}</strong></span>
+        <span><i class="bi bi-table"></i> Dataset: <strong>{{ data_path|default:"—" }}</strong></span>
+      </div>
+    </div>
+    <div class="db-export-actions">
+      <a href="/admin/database/download/" class="btn-brand btn px-4 py-2">
+        <i class="bi bi-download me-2"></i>Bazani yuklab olish (ZIP)
+      </a>
+      <a href="/admin/model-info/" class="btn-outline-brand btn px-3 py-2" style="font-size:.82rem;">
+        Batafsil ma'lumot
+      </a>
+    </div>
+  </div>
+
+  <!-- Tool shortcuts -->
+  <div class="tools-section-title"><i class="bi bi-grid me-1"></i>Tizim vositalari</div>
+  <div class="tools-grid">
+    <a href="/admin/analyze/" class="tool-card">
+      <div class="tool-card-icon" style="background:rgba(16,185,129,.12);">
+        <i class="bi bi-search" style="color:var(--brand-primary);"></i>
+      </div>
+      <div class="tool-card-name">Morfologik tahlil</div>
+      <div class="tool-card-desc">So'zni kiriting — Tensor FSM morfemalariga ajratadi: o'zak, qo'shimchalar, egalik, kelishik.</div>
+      <div class="tool-card-arrow" style="color:var(--brand-primary);">Ochish <i class="bi bi-arrow-right"></i></div>
+    </a>
+    <a href="/admin/compare/" class="tool-card">
+      <div class="tool-card-icon" style="background:rgba(245,158,11,.12);">
+        <i class="bi bi-layout-split" style="color:#f59e0b;"></i>
+      </div>
+      <div class="tool-card-name">Usullarni taqqoslash</div>
+      <div class="tool-card-desc">Tensor FSM va Suffix Lexicon usullarini yonma-yon solishtiring, farqlarni ko'ring.</div>
+      <div class="tool-card-arrow" style="color:#f59e0b;">Ochish <i class="bi bi-arrow-right"></i></div>
+    </a>
+    <a href="/admin/evaluate/" class="tool-card">
+      <div class="tool-card-icon" style="background:rgba(99,102,241,.12);">
+        <i class="bi bi-bar-chart-line" style="color:#818cf8;"></i>
+      </div>
+      <div class="tool-card-name">Model baholash</div>
+      <div class="tool-card-desc">Dataset ustida to'liq baholash: so'z aniqligi, holat aniqligi, Boundary F1 va boshqalar.</div>
+      <div class="tool-card-arrow" style="color:#818cf8;">Ochish <i class="bi bi-arrow-right"></i></div>
+    </a>
+    <a href="/admin/train/" class="tool-card">
+      <div class="tool-card-icon" style="background:rgba(239,68,68,.12);">
+        <i class="bi bi-mortarboard" style="color:#f87171;"></i>
+      </div>
+      <div class="tool-card-name">Modelni o'rgatish</div>
+      <div class="tool-card-desc">Yangi dataset bilan Tensor FSM modelini qayta o'rgating. Alpha parametrini sozlang.</div>
+      <div class="tool-card-arrow" style="color:#f87171;">Ochish <i class="bi bi-arrow-right"></i></div>
+    </a>
+  </div>
+
+  <!-- Bottom grid -->
+  <div class="bottom-grid">
+
+    <!-- How it works -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><i class="bi bi-gear-wide-connected"></i> Qanday ishlaydi?</div>
+        <a href="/admin/model-info/" class="panel-link">To'liq ma'lumot →</a>
+      </div>
+      {% for step in steps %}
+      <div class="step-item">
+        <div class="step-num">{{ step.icon }}</div>
+        <div>
+          <div class="step-title">{{ step.title }}</div>
+          <div class="step-desc">{{ step.desc }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Affix pie chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><i class="bi bi-pie-chart"></i> Affikslar</div>
+        <a href="/admin/affixes/" class="panel-link">Batafsil →</a>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="affixPie"></canvas>
+      </div>
+      <div id="pieLegend" style="margin-top:12px;display:flex;flex-direction:column;gap:5px;"></div>
+    </div>
+
+    <!-- Activity chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><i class="bi bi-activity"></i> Faollik</div>
+        <a href="/admin/activity/" class="panel-link">Hisobot →</a>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="activityChart"></canvas>
+      </div>
+      <div style="margin-top:10px;font-size:.72rem;color:var(--text-muted);text-align:center;">Oxirgi 30 kun</div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/dashboard.js' %}?v=5"></script>
+{% endblock %}

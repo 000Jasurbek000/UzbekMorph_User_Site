@@ -1,0 +1,47 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">Matn kiriting</div>
+    <textarea id="textInput" class="tool-textarea">Talabalar universitetimizning kutubxonasidan ko'plab kitoblarni olib ketishdi.</textarea>
+    <div class="ex-pills"><span class="ex-pill">Bolalar maktablarimizdan keldi.</span></div>
+    <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-cpu"></i> Matnni tahlil qilish</button>
+  </div>
+  <div class="panel"><div class="panel-title">To'liq tahlil natijasi</div><div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-card-text"></i>Matn kiriting</div></div></div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+const input = document.getElementById('textInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn');
+function renderWordCards(tokens) {
+  const words = tokens.filter(t => t.type === 'word');
+  if (!words.length) return '<div class="result-empty">So\'z topilmadi</div>';
+  return '<div class="word-cards">' + words.map(t => {
+    const p = UM.POS[t.lex_kind] || UM.POS.stem;
+    const segs = (t.segment_info||[]).map(s => {
+      const c = UM.KIND[s.kind] || UM.KIND.other;
+      return `<span class="wc-seg" style="background:${c.bg};border-color:${c.border}"><span class="ws-lbl" style="color:${c.text}">${s.label||c.lbl}</span><span class="ws-txt" style="color:${c.text}">${UM.escapeHtml(s.text)}</span></span>`;
+    }).join('');
+    return `<div class="word-card"><div class="wc-top"><div><div class="wc-word">${UM.escapeHtml(t.text)}</div><div class="wc-lemma">o'zak: <b>${UM.escapeHtml(t.lemma||'')}</b></div></div><span class="pos-badge" style="background:${p.bg};color:${p.text};border-color:${p.border}">${t.lex_label}</span></div><div class="wc-segs">${segs}</div></div>`;
+  }).join('') + '</div>';
+}
+async function run() {
+  const text = input.value.trim(); if (!text) return;
+  UM.showLoading(box); btn.disabled = true;
+  try {
+    const r = await fetch('/api/text-analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':UM.csrf()}, body: JSON.stringify({text}) });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); return; }
+    const s = d.stats;
+    box.innerHTML = `<div class="metric-row">${UM.statChip('Tokenlar',s.tokens)}${UM.statChip("So'zlar",s.words,'var(--green-dark)')}${UM.statChip('Noyob',s.unique,'var(--blue)')}${UM.statChip('Morfemalar',s.morphemes,'var(--violet)')}</div>
+      <p style="font-size:.8rem;font-weight:700;color:var(--text-4);text-transform:uppercase;margin:18px 0 10px">1 · Tokenizatsiya</p><div class="token-flow">${UM.renderTokenFlow(d.tokens)}</div>
+      <p style="font-size:.8rem;font-weight:700;color:var(--text-4);text-transform:uppercase;margin:24px 0 10px">2 · Leksik va morfologik tahlil</p>${renderWordCards(d.tokens)}`;
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+UM.bindExamples('.ex-pill', input, run);
+</script>
+{% endblock %}

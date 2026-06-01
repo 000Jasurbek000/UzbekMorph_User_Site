@@ -1,0 +1,51 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">So'z kiriting</div>
+    <div class="input-row">
+      <input id="wordInput" class="tool-input mono" type="text" value="kitoblarimdan" />
+      <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-layout-split"></i> Taqqoslash</button>
+    </div>
+    <div class="ex-pills">{% for w in example_words %}<span class="ex-pill">{{ w }}</span>{% endfor %}</div>
+  </div>
+  <div class="panel"><div class="panel-title">Natija</div><div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-layout-split"></i>So'z kiriting</div></div></div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+const input = document.getElementById('wordInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn');
+async function run() {
+  const word = input.value.trim(); if (!word) return;
+  UM.showLoading(box); btn.disabled = true;
+  try {
+    const r = await fetch('/api/compare/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':UM.csrf()}, body: JSON.stringify({word}) });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); return; }
+    const same = d.same;
+    box.innerHTML = `<div class="live-word">${UM.escapeHtml(d.word)}</div>
+      <div class="compare-grid">
+        <div class="compare-card" style="border-top:3px solid var(--green)">
+          <h4><i class="bi bi-cpu"></i> Tensor FSM</h4><div class="sub">Ishonchlilik: ${UM.pct(d.model.confidence)}</div>
+          <div style="font-family:'JetBrains Mono',monospace;color:var(--green-dark);margin-bottom:12px">${UM.escapeHtml(d.model.segmented)}</div>
+          <div class="seg-row">${d.model.info.map(UM.segBadge).join('')}</div>
+        </div>
+        <div class="compare-card" style="border-top:3px solid #f59e0b">
+          <h4><i class="bi bi-book"></i> Lug'at usuli</h4><div class="sub">Qoida asosida</div>
+          <div style="font-family:'JetBrains Mono',monospace;color:#d97706;margin-bottom:12px">${UM.escapeHtml(d.lexicon.segmented)}</div>
+          <div class="seg-row">${d.lexicon.info.map(UM.segBadge).join('')}</div>
+        </div>
+      </div>
+      <div class="verdict" style="background:${same?'#ecfdf5':'#fffbeb'};border:1px solid ${same?'#a7f3d0':'#fde68a'}">
+        <strong style="color:${same?'var(--green-dark)':'#d97706'}">${same ? '✓ Ikkala usul bir xil natija berdi' : 'Natijalar farq qildi'}</strong>
+      </div>`;
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+input.addEventListener('keydown', e => { if (e.key==='Enter') run(); });
+UM.bindExamples('.ex-pill', input, run);
+</script>
+{% endblock %}

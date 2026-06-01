@@ -1,0 +1,139 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block title %}TXT dan CSV yaratish{% endblock %}
+{% block nav_batch %}active{% endblock %}{% block topbar_title %}Batch segmentatsiya{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="mb-5">
+      <a href="/admin/dashboard/" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none" style="color:#64748b;font-size:.85rem;"><i class="bi bi-chevron-left"></i> Dashboard
+      </a>
+      <div class="section-tag"><i class="bi bi-file-earmark-arrow-up me-1"></i>Batch eksport</div>
+      <h1 class="fw-700 mb-1" style="font-size:2rem;color:#0f172a;">TXT / TSV tokenlardan trainable CSV yaratish</h1>
+      <p style="color:#64748b;">Har qatorda bitta token bo'lgan .txt yoki birinchi ustuni token bo'lgan .tsv faylni model bilan ajratib, qayta o'qitish uchun CSV tayyorlaydi.</p>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card-dark p-4 sticky-top" style="top:90px;">
+          <h6 class="fw-600 mb-3" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">TXT / TSV fayl yuklash</h6>
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.82rem;color:#64748b;">Tokenlar fayli</label>
+            <input id="batchFileInput" type="file" accept=".txt,.tsv" class="input-dark form-control" />
+            <div style="font-size:.72rem;color:#64748b;margin-top:4px;">Har qatorda bitta token bo'lishi kerak</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label mb-1 d-flex justify-content-between" style="font-size:.82rem;color:#64748b;">
+              <span>DELETE chegarasi (threshold)</span>
+              <strong id="thresholdVal" style="color:#a5b4fc;">0.35</strong>
+            </label>
+            <input id="thresholdSlider" type="range" min="0" max="1" step="0.05" value="0.35"
+              class="form-range" style="accent-color:#6366f1;"
+              oninput="document.getElementById('thresholdVal').textContent=parseFloat(this.value).toFixed(2)" />
+            <div style="font-size:.7rem;color:#64748b;margin-top:2px;display:flex;justify-content:space-between;">
+              <span>0.00 — kamroq DELETE</span><span>1.00 — ko'proq DELETE</span>
+            </div>
+          </div>
+          <button id="batchBtn" class="btn-brand btn w-100 py-2" onclick="doBatchSegment()">
+            <i class="bi bi-magic me-2"></i>CSV yaratish
+          </button>
+          <div id="batchInfo" class="mt-3 d-none" style="font-size:.8rem;border-radius:12px;padding:12px 14px;"></div>
+
+          <div class="mt-4 p-3" style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;">
+            <div class="fw-600 mb-2" style="color:#a5b4fc;font-size:.8rem;">Qanday format chiqadi?</div>
+            <div style="font-size:.76rem;color:#94a3b8;line-height:1.7;">
+              CSV quyidagi ustunlar bilan saqlanadi: <strong style="color:#e2e8f0;">word</strong>, <strong style="color:#e2e8f0;">action</strong>, <strong style="color:#e2e8f0;">segments</strong>, <strong style="color:#e2e8f0;">tags</strong>, <strong style="color:#e2e8f0;">subtypes</strong>, <strong style="color:#e2e8f0;">codes</strong>, <strong style="color:#e2e8f0;">new_codes</strong>.
+              Noaniq yoki manosiz tokenlarga <strong style="color:#fca5a5;">DELETE</strong> beriladi.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div id="batchLoading" class="d-none text-center py-5">
+          <div class="spinner-border spinner-brand mb-3" style="width:3rem;height:3rem;"></div>
+          <div class="fw-600 mb-1" style="color:#e2e8f0;">Tokenlar qayta ishlanmoqda...</div>
+          <div style="color:#64748b;font-size:.88rem;">Model barcha qatordagi tokenlarni ajratmoqda</div>
+        </div>
+
+        <div id="batchError" class="d-none alert-dark-danger p-4 mb-4">
+          <i class="bi bi-exclamation-triangle me-2"></i><span id="batchErrorText"></span>
+        </div>
+
+        <div id="batchEmpty" class="text-center py-5" style="color:#334155;">
+          <div style="font-size:3.5rem;margin-bottom:1rem;">🧾</div>
+          <div class="fw-600 mb-1" style="color:#64748b;font-size:1.05rem;">Natija shu yerda ko'rinadi</div>
+          <div style="font-size:.88rem;color:#334155;">TXT yoki TSV fayl tanlang va CSV yaratishni boshlang</div>
+        </div>
+
+        <div id="batchResult" class="d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid var(--brand-primary);">
+                <div id="batchTotal" style="font-size:2rem;font-weight:800;color:var(--brand-primary);">—</div>
+                <div style="font-size:.78rem;color:#94a3b8;">Jami token</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid #22c55e;">
+                <div id="batchKeep" style="font-size:2rem;font-weight:800;color:#22c55e;">—</div>
+                <div style="font-size:.78rem;color:#94a3b8;">KEEP</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid #ef4444;">
+                <div id="batchDelete" style="font-size:2rem;font-weight:800;color:#ef4444;">—</div>
+                <div style="font-size:.78rem;color:#94a3b8;">DELETE</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-dark p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div>
+                <div class="fw-700" style="color:#f8fafc;">CSV tayyor bo'ldi</div>
+                <div id="batchPath" style="font-size:.8rem;color:#94a3b8;font-family:'JetBrains Mono',monospace;"></div>
+              </div>
+              <a id="batchDownloadLink" href="#" class="btn-brand btn">
+                <i class="bi bi-download me-1"></i>CSV ni yuklab olish
+              </a>
+            </div>
+            <div style="font-size:.78rem;color:#64748b;line-height:1.7;">
+              Bu CSV ni keyin train sahifasida upload qilsangiz, <strong style="color:#fca5a5;">DELETE</strong> qatorlar avtomatik olib tashlanadi.
+            </div>
+          </div>
+
+          <div class="card-dark p-3">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h6 class="fw-600 mb-0" style="color:#64748b;font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;">Preview jadvali</h6>
+              <span id="previewCount" style="font-size:.72rem;color:#64748b;"></span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table id="batchPreviewTable" style="width:100%;border-collapse:collapse;font-size:.76rem;color:#cbd5e1;min-width:700px;background:transparent;">
+                <thead>
+                  <tr style="border-bottom:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);">
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;white-space:nowrap;background:transparent;">Word</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Action</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Segments</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Tags</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Subtypes</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Codes</th>
+                    <th style="color:#94a3b8;font-weight:600;padding:8px 10px;background:transparent;">Comment</th>
+                  </tr>
+                </thead>
+                <tbody id="batchPreview"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/batch.js' %}"></script>
+{% endblock %}
+

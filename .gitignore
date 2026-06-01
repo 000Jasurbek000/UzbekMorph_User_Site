@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Django
+staticfiles/
+*.log
+db.sqlite3
+
+# Runtime / local data
+.env
+data/sessions/
+data/uzbekmorph.db
+data/activity_log.json
+data/contact_messages.json
+data/runtime_state.json
+data/generated/
+logs/
+
+# Dataset va manba fayllar (sayt faqat admin_all_final.csv dan foydalanadi)
+data/pdf_extracts/
+data/lexuz_*.csv
+data/merged_*.csv
+data/admin_all (*)
+
+# Temp / test skriptlar
+tmp_*.py
+
+# Grammatika PDF va matn manbalari (saytga aloqasi yo'q)
+*.pdf
+
+# IDE / OS
+.cursor/
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+*.swp
+
+# Legacy
+model/model.json
+templates/index.html

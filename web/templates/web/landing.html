@@ -1,0 +1,968 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UzbekMorph — O'zbek tili matn tahlil platformasi</title>
+  <meta name="description" content="UzbekMorph — o'zbek tili uchun tokenizatsiya, leksik va morfologik tahlil platformasi. Matnni tokenlarga ajrating, so'zlarni morfemalarga bo'ling va tahlil qiling." />
+
+  <link rel="icon" href="{% static 'image/logo-icon.svg' %}" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:        #10b981;
+      --green-dark:   #059669;
+      --green-darker: #047857;
+      --green-light:  #d1fae5;
+      --green-soft:   #ecfdf5;
+
+      --indigo:  #6366f1;
+      --amber:   #f59e0b;
+      --blue:    #3b82f6;
+      --violet:  #8b5cf6;
+      --red:     #ef4444;
+      --cyan:    #06b6d4;
+      --pink:    #ec4899;
+
+      --bg:        #ffffff;
+      --bg-soft:   #f8fafc;
+      --bg-muted:  #f1f5f9;
+      --line:      #e2e8f0;
+      --line-soft: #eef2f6;
+
+      --text:      #0f172a;
+      --text-2:    #334155;
+      --text-3:    #64748b;
+      --text-4:    #94a3b8;
+
+      --radius:    18px;
+      --radius-sm: 12px;
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.06), 0 2px 8px rgba(15,23,42,.04);
+      --shadow:    0 4px 12px rgba(15,23,42,.06), 0 12px 32px rgba(15,23,42,.07);
+      --shadow-lg: 0 20px 50px rgba(15,23,42,.12);
+      --shadow-green: 0 12px 32px rgba(16,185,129,.25);
+
+      --max: 1180px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { text-decoration: none; color: inherit; }
+    img { max-width: 100%; display: block; }
+    .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* ════════════════════════ HEADER ════════════════════════ */
+    .site-header {
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(255,255,255,.8);
+      backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid transparent;
+      transition: background .3s, border-color .3s, box-shadow .3s;
+    }
+    .site-header.scrolled {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      border-bottom-color: rgba(255,255,255,.12);
+      box-shadow: 0 4px 24px rgba(5,150,105,.35);
+    }
+    .site-header.scrolled .brand { color: #fff; }
+    .site-header.scrolled .brand span { color: #fff; }
+    .site-header.scrolled .brand-logo-default { display: none; }
+    .site-header.scrolled .brand-logo-light { display: block; }
+    .site-header:not(.scrolled) .brand-logo-light { display: none; }
+    .site-header.scrolled .brand-logo-img { background: transparent; padding: 0; box-shadow: none; }
+    .site-header.scrolled .header-nav a { color: rgba(255,255,255,.88); }
+    .site-header.scrolled .header-nav a:hover { color: #fff; background: rgba(255,255,255,.14); }
+    .site-header.scrolled .nav-toggle { color: #fff; }
+    .site-header.scrolled .btn-primary {
+      background: #fff;
+      color: var(--green-dark);
+      box-shadow: none;
+    }
+    .site-header.scrolled .btn-primary:hover {
+      background: rgba(255,255,255,.92);
+      color: var(--green-dark);
+    }
+    .header-inner { display: flex; align-items: center; gap: 24px; height: 70px; }
+    .brand { display: flex; align-items: center; flex-shrink: 0; line-height: 0; }
+    .brand-logo-img { height: 38px; width: auto; max-width: 200px; display: block; object-fit: contain; }
+    .header-nav { display: flex; align-items: center; gap: 4px; margin-left: 14px; }
+    .header-nav a { padding: 8px 14px; border-radius: 10px; font-size: .9rem; font-weight: 500; color: var(--text-3); transition: all .18s; }
+    .header-nav a:hover { color: var(--text); background: var(--bg-muted); }
+    .header-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: inherit; font-weight: 600; font-size: .9rem;
+      padding: 10px 20px; border-radius: 11px; border: 1.5px solid transparent;
+      cursor: pointer; transition: all .2s; white-space: nowrap;
+    }
+    .btn-ghost { color: var(--text-2); background: transparent; }
+    .btn-ghost:hover { background: var(--bg-muted); }
+    .btn-outline { color: var(--green-dark); border-color: var(--line); background: #fff; }
+    .btn-outline:hover { border-color: var(--green); background: var(--green-soft); }
+    .btn-primary { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; box-shadow: var(--shadow-green); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(16,185,129,.32); color: #fff; }
+    .btn-lg { padding: 14px 28px; font-size: 1rem; border-radius: 13px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+    .nav-toggle { display: none; background: none; border: none; font-size: 1.5rem; color: var(--text); cursor: pointer; }
+
+    /* ════════════════════════ HERO ════════════════════════ */
+    .hero {
+      position: relative; padding: 80px 0 70px;
+      background:
+        radial-gradient(900px 500px at 80% -10%, rgba(16,185,129,.10), transparent 60%),
+        radial-gradient(700px 500px at 0% 10%, rgba(99,102,241,.07), transparent 55%);
+      overflow: hidden;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--green-soft); color: var(--green-dark); border: 1px solid var(--green-light);
+      font-size: .78rem; font-weight: 700; letter-spacing: .02em; padding: 6px 14px; border-radius: 30px; margin-bottom: 22px;
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1);} 50% { opacity:.4; transform: scale(.7);} }
+
+    .hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.55rem); font-weight: 900; line-height: 1.08; letter-spacing: -1.6px; color: var(--text); margin-bottom: 20px; }
+    .hero h1 .grad { background: linear-gradient(120deg, var(--green-dark), var(--green) 60%, var(--cyan)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p.lead { font-size: 1.12rem; color: var(--text-3); max-width: 540px; margin-bottom: 30px; }
+    .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
+    .hero-trust { display: flex; gap: 30px; flex-wrap: wrap; }
+    .hero-trust .t-num { font-size: 1.7rem; font-weight: 900; color: var(--text); letter-spacing: -1px; }
+    .hero-trust .t-lbl { font-size: .8rem; color: var(--text-4); font-weight: 500; }
+
+    .hero-visual { position: relative; }
+    .demo-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-lg); padding: 26px; position: relative; z-index: 2; }
+    .demo-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+    .demo-dots { display: flex; gap: 6px; }
+    .demo-dots i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .demo-card-title { margin-left: 8px; font-size: .78rem; font-weight: 600; color: var(--text-4); }
+    .demo-word { font-family: 'JetBrains Mono', monospace; font-size: 1.9rem; font-weight: 700; color: var(--text); text-align: center; margin: 8px 0 22px; letter-spacing: -.5px; min-height: 2.3rem; }
+    .demo-segs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 86px; align-items: center; }
+    .seg { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px; border-radius: 13px; border: 1.5px solid; opacity: 0; transform: translateY(10px) scale(.9); animation: segIn .45s forwards; }
+    @keyframes segIn { to { opacity: 1; transform: translateY(0) scale(1); } }
+    .seg .s-lbl { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
+    .seg .s-txt { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; font-weight: 700; }
+    .demo-meta { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line); }
+    .demo-meta .m-lbl { font-size: .68rem; color: var(--text-4); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .demo-meta .m-val { font-size: 1.15rem; font-weight: 800; color: var(--green-dark); }
+
+    .float-badge { position: absolute; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 9px; font-size: .82rem; font-weight: 600; z-index: 3; animation: floaty 4s ease-in-out infinite; }
+    .float-badge i { font-size: 1.2rem; }
+    .fb-1 { top: -18px; left: -26px; }
+    .fb-2 { bottom: -20px; right: -18px; animation-delay: 1.5s; }
+    @keyframes floaty { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-10px);} }
+
+    /* ════════════════════════ SECTIONS ════════════════════════ */
+    section.block { padding: 84px 0; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 54px; }
+    .section-tag { display: inline-flex; align-items: center; gap: 7px; background: var(--green-soft); color: var(--green-dark); font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; padding: 6px 14px; border-radius: 30px; margin-bottom: 16px; }
+    .section-head h2 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); font-weight: 900; letter-spacing: -1px; line-height: 1.12; margin-bottom: 14px; }
+    .section-head p { font-size: 1.06rem; color: var(--text-3); }
+
+    .soft-block { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+    /* Stats strip */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 44px 0; }
+    .stat-cell { text-align: center; }
+    .stat-cell .s-icon { width: 52px; height: 52px; border-radius: 15px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+    .stat-cell .s-num { font-size: 2.1rem; font-weight: 900; letter-spacing: -1px; color: var(--text); line-height: 1; }
+    .stat-cell .s-lbl { font-size: .88rem; color: var(--text-3); margin-top: 6px; font-weight: 500; }
+
+    /* Pipeline (tahlil bosqichlari) */
+    .pipe-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 18px; align-items: stretch; }
+    .pipe-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px 30px; text-align: center; transition: all .25s; }
+    .pipe-card:hover { transform: translateY(-5px); box-shadow: var(--shadow); border-color: transparent; }
+    .pipe-img-wrap { border-radius: 16px; background: linear-gradient(160deg, #f0fdf9, #eef2ff); border: 1px solid var(--line-soft); padding: 14px; margin-bottom: 20px; overflow: hidden; }
+    .pipe-img-wrap img { width: 100%; height: 132px; object-fit: contain; display: block; }
+    .pipe-card h3 { font-size: 1.28rem; font-weight: 800; margin-bottom: 10px; letter-spacing: -.3px; }
+    .pipe-card p { font-size: .94rem; color: var(--text-3); }
+    .pipe-card .pipe-eg { margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--text-2); background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+    .pipe-arrow { display: flex; align-items: center; justify-content: center; color: var(--text-4); font-size: 1.5rem; }
+
+    /* Features */
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .feat-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; transition: all .25s; position: relative; overflow: hidden; }
+    .feat-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--shadow); opacity: 0; transition: opacity .25s; pointer-events: none; }
+    .feat-card:hover { transform: translateY(-5px); border-color: transparent; }
+    .feat-card:hover::after { opacity: 1; }
+    .feat-icon { width: 54px; height: 54px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 18px; }
+    .feat-card h3 { font-size: 1.18rem; font-weight: 800; margin-bottom: 9px; letter-spacing: -.3px; }
+    .feat-card p { font-size: .94rem; color: var(--text-3); margin-bottom: 16px; }
+    .feat-link { font-size: .88rem; font-weight: 700; color: var(--green-dark); display: inline-flex; align-items: center; gap: 6px; transition: gap .2s; }
+    .feat-card:hover .feat-link { gap: 11px; }
+
+    /* ════════════════════════ ANALYZER (Sinab ko'rish) ════════════════════════ */
+    .an-wrap { max-width: 880px; margin: 0 auto; }
+    .an-tabs { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 5px; gap: 4px; margin: 0 auto 26px; box-shadow: var(--shadow-sm); }
+    .an-tabs-center { display: flex; justify-content: center; }
+    .an-tab { display: inline-flex; align-items: center; gap: 8px; border: none; background: transparent; font-family: inherit; font-size: .92rem; font-weight: 600; color: var(--text-3); padding: 10px 22px; border-radius: 10px; cursor: pointer; transition: all .2s; }
+    .an-tab.active { background: var(--green-soft); color: var(--green-dark); }
+
+    .live-input-row { display: flex; gap: 12px; margin-bottom: 16px; }
+    .live-input { flex: 1; border: 1.8px solid var(--line); border-radius: 14px; padding: 16px 20px; font-size: 1.05rem; font-family: 'JetBrains Mono', monospace; outline: none; transition: all .2s; background: #fff; color: var(--text); }
+    .live-input:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(16,185,129,.12); }
+    .live-textarea { width: 100%; min-height: 130px; resize: vertical; border: 1.8px solid var(--line); border-radius: 14px; padding: 16px 20px; font-size: 1rem; font-family: inherit; line-height: 1.7; outline: none; transition: all .2s; background: #fff; color: var(--text); margin-bottom: 14px; }
+    .live-textarea:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(16,185,129,.12); }
+    .live-examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 26px; }
+    .ex-pill { background: #fff; border: 1px solid var(--line); color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: .85rem; font-weight: 600; padding: 7px 14px; border-radius: 30px; cursor: pointer; transition: all .18s; }
+    .ex-pill:hover { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+    .text-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+
+    .live-result { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 30px; min-height: 200px; display: flex; flex-direction: column; justify-content: center; }
+    .live-empty { text-align: center; color: var(--text-4); }
+    .live-empty i { font-size: 2.6rem; opacity: .35; display: block; margin-bottom: 10px; }
+    .live-word { font-family: 'JetBrains Mono', monospace; font-size: 1.7rem; font-weight: 700; text-align: center; margin-bottom: 20px; }
+    .live-segs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 22px; }
+    .live-metrics { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .metric-chip { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; text-align: center; min-width: 104px; }
+    .metric-chip .mc-lbl { font-size: .66rem; color: var(--text-4); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .metric-chip .mc-val { font-size: 1.3rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .spinner { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto; border: 3.5px solid var(--green-light); border-top-color: var(--green); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Text analysis layers */
+    .layer { margin-top: 26px; }
+    .layer:first-child { margin-top: 0; }
+    .layer-head { display: flex; align-items: center; gap: 9px; font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin-bottom: 14px; }
+    .layer-head .lh-num { width: 22px; height: 22px; border-radius: 7px; background: var(--green-soft); color: var(--green-dark); display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; }
+    .token-flow { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .tok { font-family: 'JetBrains Mono', monospace; font-size: .92rem; font-weight: 600; padding: 6px 12px; border-radius: 9px; border: 1.5px solid; }
+    .tok.punct { color: var(--text-4); background: var(--bg-muted); border-color: var(--line); font-weight: 700; padding: 6px 9px; }
+    .tok.number { color: #0e7490; background: #ecfeff; border-color: #a5f3fc; }
+    .word-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .word-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--bg-soft); }
+    .wc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .wc-word { font-family: 'JetBrains Mono', monospace; font-size: 1.12rem; font-weight: 700; color: var(--text); }
+    .wc-lemma { font-size: .78rem; color: var(--text-4); }
+    .wc-lemma b { color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+    .pos-badge { font-size: .72rem; font-weight: 700; padding: 4px 11px; border-radius: 30px; border: 1.5px solid; }
+    .wc-segs { display: flex; flex-wrap: wrap; gap: 7px; }
+    .wc-seg { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 11px; border-radius: 10px; border: 1.3px solid; }
+    .wc-seg .ws-lbl { font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; opacity: .85; }
+    .wc-seg .ws-txt { font-family: 'JetBrains Mono', monospace; font-size: .95rem; font-weight: 700; }
+
+    /* How it works */
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; position: relative; }
+    .step-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 22px; text-align: center; position: relative; transition: all .25s; }
+    .step-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: transparent; }
+    .step-num { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .95rem; box-shadow: var(--shadow-green); }
+    .step-icon { width: 60px; height: 60px; border-radius: 16px; margin: 16px auto 14px; display: flex; align-items: center; justify-content: center; font-size: 1.65rem; }
+    .step-card h4 { font-size: 1.05rem; font-weight: 800; margin-bottom: 7px; }
+    .step-card p { font-size: .87rem; color: var(--text-3); }
+
+    /* Showcase / animation */
+    .show-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 50px; align-items: center; }
+    .show-list { list-style: none; display: flex; flex-direction: column; gap: 20px; }
+    .show-list li { display: flex; gap: 15px; }
+    .show-list .li-icon { flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: var(--green-soft); color: var(--green-dark); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .show-list h4 { font-size: 1.05rem; font-weight: 700; margin-bottom: 3px; }
+    .show-list p { font-size: .9rem; color: var(--text-3); }
+
+    .video-frame { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(150deg, #0f172a, #134e4a); box-shadow: var(--shadow-lg); aspect-ratio: 16/10; }
+    .video-bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 12px 16px; background: rgba(15,23,42,.55); backdrop-filter: blur(4px); }
+    .video-bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    .video-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+    .video-overlay { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(15,23,42,.15), rgba(15,23,42,.55)); }
+    .video-stage { position: absolute; inset: 44px 0 0; z-index: 2; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+    .video-play { width: 74px; height: 74px; border-radius: 50%; background: rgba(255,255,255,.95); color: var(--green-dark); display: flex; align-items: center; justify-content: center; font-size: 2rem; cursor: pointer; transition: transform .2s; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+    .video-play:hover { transform: scale(1.08); }
+    .video-caption { color: rgba(255,255,255,.7); font-size: .85rem; margin-top: 16px; }
+    .vid-anim-word { font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 18px; text-align: center; }
+    .vid-anim-segs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .vid-seg { padding: 8px 14px; border-radius: 11px; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1rem; color: #fff; }
+
+    /* Spotlight (alternating image / text) */
+    .spotlight { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-bottom: 84px; }
+    .spotlight:last-child { margin-bottom: 0; }
+    .spotlight.reverse .sp-media { order: 2; }
+    .sp-media { border-radius: var(--radius); background: linear-gradient(160deg, #f0fdf9, #eef2ff); border: 1px solid var(--line-soft); padding: 22px; box-shadow: var(--shadow); }
+    .sp-media img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .sp-body h3 { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 900; letter-spacing: -.6px; line-height: 1.16; margin: 14px 0; }
+    .sp-body > p { font-size: 1.04rem; color: var(--text-3); margin-bottom: 22px; }
+    .sp-list { list-style: none; display: flex; flex-direction: column; gap: 13px; margin-bottom: 26px; }
+    .sp-list li { display: flex; align-items: flex-start; gap: 11px; font-size: .96rem; color: var(--text-2); }
+    .sp-list li i { color: var(--green); font-size: 1.15rem; margin-top: 1px; flex-shrink: 0; }
+
+    /* Morpheme types */
+    .morph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .morph-card { border-radius: var(--radius); padding: 22px; border: 1.5px solid; transition: transform .2s; }
+    .morph-card:hover { transform: translateY(-4px); }
+    .morph-card .m-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .morph-card .m-chip { width: 14px; height: 14px; border-radius: 5px; }
+    .morph-card h4 { font-size: 1.08rem; font-weight: 800; }
+    .morph-card p { font-size: .88rem; color: var(--text-3); margin-bottom: 12px; }
+    .morph-card .m-ex { font-family: 'JetBrains Mono', monospace; font-size: .9rem; font-weight: 600; padding: 6px 12px; border-radius: 9px; display: inline-block; }
+
+    /* CTA */
+    .cta-block { padding: 30px 0 90px; }
+    .cta-card { position: relative; overflow: hidden; background: linear-gradient(135deg, var(--green-dark), var(--green) 55%, var(--cyan)); border-radius: 28px; padding: 64px 40px; text-align: center; color: #fff; box-shadow: var(--shadow-green); }
+    .cta-card::before, .cta-card::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255,255,255,.1); }
+    .cta-card::before { width: 320px; height: 320px; top: -140px; right: -80px; }
+    .cta-card::after { width: 240px; height: 240px; bottom: -120px; left: -60px; }
+    .cta-card h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); font-weight: 900; letter-spacing: -1px; margin-bottom: 14px; position: relative; }
+    .cta-card p { font-size: 1.1rem; opacity: .92; max-width: 560px; margin: 0 auto 30px; position: relative; }
+    .cta-card .btn-white { background: #fff; color: var(--green-dark); position: relative; }
+    .cta-card .btn-white:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,.2); }
+    .cta-card .btn-glass { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.3); position: relative; }
+    .cta-card .btn-glass:hover { background: rgba(255,255,255,.25); }
+
+    /* Footer */
+    .site-footer { background: #0f172a; color: #94a3b8; padding: 56px 0 28px; }
+    .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+    .footer-brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 1.2rem; color: #fff; margin-bottom: 14px; }
+    .footer-brand span { color: var(--green); }
+    .footer-col h5 { color: #fff; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; font-weight: 700; }
+    .footer-col a { display: block; font-size: .9rem; color: #94a3b8; padding: 5px 0; transition: color .18s; }
+    .footer-col a:hover { color: var(--green); }
+    .footer-desc { font-size: .9rem; max-width: 300px; line-height: 1.7; }
+    .footer-bottom { border-top: 1px solid rgba(255,255,255,.08); padding-top: 24px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: .85rem; }
+
+    /* Reveal */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s, transform .7s; }
+    .reveal.in { opacity: 1; transform: none; }
+    .hidden { display: none !important; }
+
+    /* ════════════════════════ RESPONSIVE ════════════════════════ */
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+      .hero-visual { max-width: 480px; margin: 0 auto; width: 100%; }
+      .feat-grid, .morph-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; }
+      .show-grid { grid-template-columns: 1fr; gap: 36px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
+      .pipe-grid { grid-template-columns: 1fr; }
+      .pipe-arrow { transform: rotate(90deg); }
+      .spotlight, .spotlight.reverse { grid-template-columns: 1fr; gap: 28px; margin-bottom: 56px; }
+      .spotlight .sp-media, .spotlight.reverse .sp-media { order: 2; }
+    }
+    @media (max-width: 720px) {
+      .header-nav { display: none; }
+      .header-nav.open { display: flex; flex-direction: column; position: absolute; top: 70px; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); padding: 16px 24px; gap: 6px; box-shadow: var(--shadow); }
+      .nav-toggle { display: block; }
+      .header-actions .btn-ghost { display: none; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 32px 16px; }
+      .feat-grid, .morph-grid, .word-cards { grid-template-columns: 1fr; }
+      section.block { padding: 60px 0; }
+    }
+    @media (max-width: 480px) {
+      .live-input-row { flex-direction: column; }
+      .hero-trust { gap: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    {% include "web/includes/brand_logo.html" %}
+
+    <nav class="header-nav" id="headerNav">
+      <a href="/">Bosh sahifa</a>
+      <a href="/imkoniyatlar/">Imkoniyatlar</a>
+      <a href="/biz-haqimizda/">Biz haqimizda</a>
+      <a href="/aloqa/">Aloqa</a>
+    </nav>
+
+    <div class="header-actions">
+      <a href="#tahlil" class="btn btn-primary">Tahlilni boshlash</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Menyu"><i class="bi bi-list"></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <div class="pill"><span class="dot"></span> O'zbek tili matn tahlil platformasi</div>
+      <h1>Matnni <span class="grad">tokenlarga</span>, so'zlarni <span class="grad">morfemalarga</span> ajrating</h1>
+      <p class="lead">
+        UzbekMorph — o'zbek tili uchun tokenizatsiya, leksik va morfologik tahlilni bir joyda
+        bajaruvchi zamonaviy lingvistik platforma. So'z yoki butun matn — barchasini aniq tahlil qiling.
+      </p>
+      <div class="hero-cta">
+        <a href="#tahlil" class="btn btn-primary btn-lg"><i class="bi bi-cursor-text"></i> Hoziroq tahlil qiling</a>
+        <a href="/imkoniyatlar/" class="btn btn-outline btn-lg"><i class="bi bi-grid"></i> Barcha imkoniyatlar</a>
+      </div>
+      <div class="hero-trust">
+        <div><div class="t-num">{{ public_stats.total_words_display }}</div><div class="t-lbl">So'zlar bazasi</div></div>
+        <div><div class="t-num">{{ public_stats.word_accuracy_display }}</div><div class="t-lbl">Tahlil aniqligi</div></div>
+        <div><div class="t-num">3</div><div class="t-lbl">Tahlil bosqichi</div></div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="float-badge fb-1"><i class="bi bi-check-circle-fill" style="color:var(--green)"></i> Aniqlik 96%</div>
+      <div class="float-badge fb-2"><i class="bi bi-lightning-charge-fill" style="color:var(--amber)"></i> Real vaqtda</div>
+      <div class="demo-card">
+        <div class="demo-card-top">
+          <div class="demo-dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+          <span class="demo-card-title">UzbekMorph · tahlil</span>
+        </div>
+        <div class="demo-word mono" id="heroWord">kitoblarimdan</div>
+        <div class="demo-segs" id="heroSegs"></div>
+        <div class="demo-meta">
+          <div><div class="m-lbl">Ishonchlilik</div><div class="m-val" id="heroConf">96.4%</div></div>
+          <div style="text-align:center"><div class="m-lbl">Bo'laklar</div><div class="m-val" id="heroCount">4</div></div>
+          <div style="text-align:right"><div class="m-lbl">Holatlar</div><div class="m-val">FSM</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ STATS ═══════════════════════════════ -->
+<div class="soft-block">
+  <div class="container stats-row">
+    <div class="stat-cell reveal">
+      <div class="s-icon" style="background:var(--green-soft);color:var(--green-dark)"><i class="bi bi-book"></i></div>
+      <div class="s-num">{{ public_stats.total_words_display }}</div><div class="s-lbl">So'zlar bazasi</div>
+    </div>
+    <div class="stat-cell reveal">
+      <div class="s-icon" style="background:#ede9fe;color:var(--violet)"><i class="bi bi-cpu"></i></div>
+      <div class="s-num">{{ public_stats.fsm_states_display }}</div><div class="s-lbl">FSM holatlari</div>
+    </div>
+    <div class="stat-cell reveal">
+      <div class="s-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-tags"></i></div>
+      <div class="s-num">{{ public_stats.pos_types }}</div><div class="s-lbl">So'z turkumlari</div>
+    </div>
+    <div class="stat-cell reveal">
+      <div class="s-icon" style="background:var(--green-soft);color:var(--green-dark)"><i class="bi bi-graph-up-arrow"></i></div>
+      <div class="s-num">{{ public_stats.word_accuracy_display }}</div><div class="s-lbl">Tahlil aniqligi</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ PIPELINE ═══════════════════════════════ -->
+<section class="block" id="bosqichlar">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-diagram-2"></i> Tahlil bosqichlari</div>
+      <h2>Tokenizatsiya → Leksika → Morfologika</h2>
+      <p>UzbekMorph matnni uch bosqichli quvur orqali tahlil qiladi — matnni tokenlarga ajratishdan tortib har bir morfemani aniqlashgacha.</p>
+    </div>
+
+    <div class="pipe-grid">
+      <div class="pipe-card reveal">
+        <div class="pipe-img-wrap"><img src="{% static 'image/pipe-token.png' %}" alt="Tokenizatsiya" loading="lazy" /></div>
+        <h3>1 · Tokenizatsiya</h3>
+        <p>Matn so'z, son va tinish belgilariga ajratiladi — har bir token alohida aniqlanadi.</p>
+        <div class="pipe-eg">"Bolalar keldi." → [Bolalar] [keldi] [.]</div>
+      </div>
+      <div class="pipe-arrow"><i class="bi bi-arrow-right"></i></div>
+      <div class="pipe-card reveal">
+        <div class="pipe-img-wrap"><img src="{% static 'image/pipe-lexical.png' %}" alt="Leksik tahlil" loading="lazy" /></div>
+        <h3>2 · Leksik tahlil</h3>
+        <p>Har bir so'zning o'zagi (lemma) va so'z turkumi — ot, fe'l, sifat — aniqlanadi.</p>
+        <div class="pipe-eg">Bolalar → o'zak: bola · turkum: Ot</div>
+      </div>
+      <div class="pipe-arrow"><i class="bi bi-arrow-right"></i></div>
+      <div class="pipe-card reveal">
+        <div class="pipe-img-wrap"><img src="{% static 'image/pipe-morph.png' %}" alt="Morfologik tahlil" loading="lazy" /></div>
+        <h3>3 · Morfologik tahlil</h3>
+        <p>So'z o'zak va qo'shimchalarga — ko'plik, egalik, kelishik — rangli ajratiladi.</p>
+        <div class="pipe-eg">bola | lar → o'zak + ko'plik</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FEATURES CTA ═══════════════════════════════ -->
+<section class="block soft-block" id="imkoniyatlar">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-stars"></i> Imkoniyatlar</div>
+      <h2>Matn bilan ishlashning to'liq ekotizimi</h2>
+      <p>Tokenizatsiya, leksik va morfologik tahlil, matn tahlili, taqqoslash, hujjat qayta ishlash va boshqa vositalar — barchasi bir platformada.</p>
+      <div style="margin-top:28px;">
+        <a href="/imkoniyatlar/" class="btn btn-primary btn-lg"><i class="bi bi-grid"></i> Barcha imkoniyatlar</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ ANALYZER (Sinab ko'rish) ═══════════════════════════════ -->
+<section class="block" id="tahlil">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-magic"></i> Sinab ko'rish</div>
+      <h2>So'z yoki matnni shu yerda tahlil qiling</h2>
+      <p>So'z rejimida bitta so'zni morfemalarga ajrating, matn rejimida esa butun matnni tokenlarga bo'lib leksik va morfologik tahlil qiling.</p>
+    </div>
+
+    <div class="an-wrap reveal">
+      <div class="an-tabs-center">
+        <div class="an-tabs">
+          <button class="an-tab active" data-mode="word"><i class="bi bi-fonts"></i> So'z tahlili</button>
+          <button class="an-tab" data-mode="text"><i class="bi bi-card-text"></i> Matn tahlili</button>
+        </div>
+      </div>
+
+      <!-- WORD MODE -->
+      <div id="wordMode">
+        <div class="live-input-row">
+          <input id="wordInput" class="live-input" type="text" placeholder="Masalan: maktablarimizdagi..." autocomplete="off" spellcheck="false" value="kitoblarimdan" />
+          <button class="btn btn-primary btn-lg" id="wordBtn"><i class="bi bi-search"></i> Tahlil qilish</button>
+        </div>
+        <div class="live-examples">
+          {% for w in example_words %}<span class="ex-pill" data-mode="word">{{ w }}</span>{% endfor %}
+        </div>
+        <div class="live-result" id="wordResult">
+          <div class="live-empty"><i class="bi bi-fonts"></i>So'z kiriting va natijani shu yerda ko'ring</div>
+        </div>
+      </div>
+
+      <!-- TEXT MODE -->
+      <div id="textMode" class="hidden">
+        <textarea id="textInput" class="live-textarea" placeholder="Matn kiriting... Masalan: Bolalar maktablarimizdan kitoblarini olib kelishdi.">Talabalar universitetimizning kutubxonasidan ko'plab kitoblarni olib ketishdi.</textarea>
+        <div class="text-actions">
+          <div class="live-examples" style="margin:0;justify-content:flex-start">
+            <span class="ex-pill" data-mode="text">Bolalar maktabga borishdi.</span>
+            <span class="ex-pill" data-mode="text">Do'stlarimning uylariga mehmonga keldik.</span>
+          </div>
+          <button class="btn btn-primary btn-lg" id="textBtn"><i class="bi bi-cpu"></i> Matnni tahlil qilish</button>
+        </div>
+        <div class="live-result" id="textResult">
+          <div class="live-empty"><i class="bi bi-card-text"></i>Matn kiriting — tokenlar, leksik va morfologik tahlil shu yerda chiqadi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ SPOTLIGHTS (matn + rasm) ═══════════════════════════════ -->
+<section class="block soft-block" id="vositalar">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-layers"></i> Chuqurroq imkoniyatlar</div>
+      <h2>Bitta so'zdan butun hujjatgacha</h2>
+      <p>UzbekMorph nafaqat so'z, balki katta matnlar va fayllar bilan ishlash uchun ham keng vositalar to'plamini taqdim etadi.</p>
+    </div>
+
+    <!-- 1: rasm o'ngda, matn chapda -->
+    <div class="spotlight reverse reveal">
+      <div class="sp-body">
+        <div class="section-tag"><i class="bi bi-collection"></i> Hujjat tahlili</div>
+        <h3>Minglab so'z bir faylda tahlil qilinadi</h3>
+        <p>Katta matnli fayllar tizimda har bir so'zni avtomatik segmentlash orqali qayta ishlanadi va natijalar tartibli jadval ko'rinishida tayyorlanadi. Bu katta korpuslar bilan ishlashni osonlashtiradi.</p>
+        <ul class="sp-list">
+          <li><i class="bi bi-check-circle-fill"></i> Har bir token morfema, teg va kodga ajratiladi</li>
+          <li><i class="bi bi-check-circle-fill"></i> Past ishonchli tokenlar avtomatik belgilanadi</li>
+          <li><i class="bi bi-check-circle-fill"></i> Natijalar tuzilgan CSV jadval ko'rinishida bo'ladi</li>
+          <li><i class="bi bi-check-circle-fill"></i> Katta hajmli matnlarni tez qayta ishlaydi</li>
+        </ul>
+      </div>
+      <div class="sp-media"><img src="{% static 'image/feature-batch.png' %}" alt="Hujjat tahlili TXT dan CSV ga" loading="lazy" /></div>
+    </div>
+
+    <!-- 2: rasm chapda, matn o'ngda -->
+    <div class="spotlight reveal">
+      <div class="sp-media"><img src="{% static 'image/feature-train.png' %}" alt="Model o'qitish va baholash" loading="lazy" /></div>
+      <div class="sp-body">
+        <div class="section-tag"><i class="bi bi-mortarboard"></i> Model va aniqlik</div>
+        <h3>Yuqori aniqlikdagi Tensor FSM modeli</h3>
+        <p>Platforma o'zbek tili so'zlarining katta korpusida o'qitilgan Tensor FSM modeliga asoslanadi. Model muntazam baholanib, yuqori aniqlik ko'rsatkichlari bilan ishlaydi.</p>
+        <ul class="sp-list">
+          <li><i class="bi bi-check-circle-fill"></i> {{ public_stats.training_line }}</li>
+          <li><i class="bi bi-check-circle-fill"></i> {{ public_stats.accuracy_short }}</li>
+          <li><i class="bi bi-check-circle-fill"></i> So'z, holat aniqligi va Boundary F1 bo'yicha baholangan</li>
+          <li><i class="bi bi-check-circle-fill"></i> Cheklangan holatli avtomat (FSM) texnologiyasi</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 3: rasm o'ngda, matn chapda -->
+    <div class="spotlight reverse reveal">
+      <div class="sp-body">
+        <div class="section-tag"><i class="bi bi-bar-chart-line"></i> Taqqoslash va statistika</div>
+        <h3>Usullar solishtiriladi, taqsimot ko'rsatiladi</h3>
+        <p>Tensor FSM modeli va lug'atga asoslangan segmentatsiya natijalari yonma-yon ko'rsatiladi. Datasetdagi qo'shimchalar taqsimoti va so'z turkumlari statistikasi tahlil qilinadi.</p>
+        <ul class="sp-list">
+          <li><i class="bi bi-check-circle-fill"></i> Model va lug'at natijalari yonma-yon</li>
+          <li><i class="bi bi-check-circle-fill"></i> To'liq statistika va faollik diagrammalari</li>
+          <li><i class="bi bi-check-circle-fill"></i> So'z turkumlari bo'yicha statistika</li>
+          <li><i class="bi bi-check-circle-fill"></i> Tizim faolligi ko'rsatkichlari</li>
+        </ul>
+      </div>
+      <div class="sp-media"><img src="{% static 'image/feature-compare.png' %}" alt="Taqqoslash va statistika" loading="lazy" /></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ HOW IT WORKS ═══════════════════════════════ -->
+<section class="block" id="qanday">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-gear-wide-connected"></i> Qanday ishlaydi</div>
+      <h2>To'rt bosqichda aniq natija</h2>
+      <p>Tensor FSM modeli so'zni harfma-harf o'qib, har bir harfni tegishli morfologik holatga biriktiradi.</p>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card reveal"><div class="step-num">1</div><div class="step-icon" style="background:#e0f2fe;color:#0284c7"><i class="bi bi-pencil-square"></i></div><h4>Matn kiritiladi</h4><p>Foydalanuvchi o'zbek tilidagi so'z yoki matn parchasini kiritadi.</p></div>
+      <div class="step-card reveal"><div class="step-num">2</div><div class="step-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-scissors"></i></div><h4>Tokenizatsiya</h4><p>Matn so'z, son va tinish belgilariga ajratiladi.</p></div>
+      <div class="step-card reveal"><div class="step-num">3</div><div class="step-icon" style="background:#ede9fe;color:var(--violet)"><i class="bi bi-cpu"></i></div><h4>Tensor FSM</h4><p>Model har bir harfni morfema holatiga biriktiradi.</p></div>
+      <div class="step-card reveal"><div class="step-num">4</div><div class="step-icon" style="background:var(--green-soft);color:var(--green-dark)"><i class="bi bi-bar-chart-line"></i></div><h4>Natija</h4><p>Morfemalar rangli ko'rsatiladi, ishonchlilik hisoblanadi.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ SHOWCASE ═══════════════════════════════ -->
+<section class="block soft-block">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-play-btn"></i> Ko'rsatuv</div>
+      <h2>Tahlil jarayonini jonli ko'ring</h2>
+      <p>Tugmani bosing — so'zning morfemalarga ajralish jarayonini kuzating.</p>
+    </div>
+
+    <div class="show-grid">
+      <ul class="show-list reveal">
+        <li><div class="li-icon"><i class="bi bi-lightning-charge"></i></div><div><h4>Real vaqtdagi tezlik</h4><p>Matn bir soniyadan kamroq vaqtda to'liq tahlil qilinadi.</p></div></li>
+        <li><div class="li-icon"><i class="bi bi-palette"></i></div><div><h4>Rangli vizualizatsiya</h4><p>Har bir morfema turi va so'z turkumi o'z rangi bilan ajralib turadi.</p></div></li>
+        <li><div class="li-icon"><i class="bi bi-bezier2"></i></div><div><h4>Holat ketma-ketligi</h4><p>FSM holatlari va o'tishlari shaffof tarzda ko'rsatiladi.</p></div></li>
+        <li><div class="li-icon"><i class="bi bi-shield-check"></i></div><div><h4>Ishonchlilik bahosi</h4><p>Har bir tahlil uchun aniqlik va qamrov ko'rsatkichi beriladi.</p></div></li>
+      </ul>
+
+      <div class="video-frame reveal">
+        <img class="video-poster" src="{% static 'image/showcase.png' %}" alt="UzbekMorph tahlil paneli" />
+        <div class="video-overlay"></div>
+        <div class="video-bar"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+        <!-- Haqiqiy video qo'yish uchun: <video src="{% static 'video/tanishtiruv.mp4' %}" controls poster="{% static 'image/showcase.png' %}"></video> -->
+        <div class="video-stage" id="videoStage">
+          <div class="video-play" id="videoPlay"><i class="bi bi-play-fill"></i></div>
+          <div class="video-caption">Ko'rish uchun bosing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ MORPHEME TYPES ═══════════════════════════════ -->
+<section class="block" id="morfema">
+  <div class="container">
+    <div class="section-head reveal">
+      <div class="section-tag"><i class="bi bi-tags"></i> Morfema turlari</div>
+      <h2>Tizim ajratadigan asosiy morfemalar</h2>
+      <p>Har bir qo'shimcha turi o'z rangi va izohi bilan belgilanadi.</p>
+    </div>
+
+    <div class="morph-grid">
+      <div class="morph-card reveal" style="background:#ecfdf5;border-color:#a7f3d0">
+        <div class="m-top"><span class="m-chip" style="background:#10b981"></span><h4>O'zak</h4></div>
+        <p>So'zning asosiy ma'no tashuvchi qismi.</p>
+        <span class="m-ex mono" style="background:#10b981;color:#fff">kitob</span>
+      </div>
+      <div class="morph-card reveal" style="background:#eef2ff;border-color:#c7d2fe">
+        <div class="m-top"><span class="m-chip" style="background:#6366f1"></span><h4>Prefiks</h4></div>
+        <p>So'z boshiga qo'shiluvchi old qo'shimcha.</p>
+        <span class="m-ex mono" style="background:#6366f1;color:#fff">be-, no-, ser-</span>
+      </div>
+      <div class="morph-card reveal" style="background:#fffbeb;border-color:#fde68a">
+        <div class="m-top"><span class="m-chip" style="background:#f59e0b"></span><h4>So'z yasovchi</h4></div>
+        <p>Yangi so'z hosil qiluvchi qo'shimcha.</p>
+        <span class="m-ex mono" style="background:#f59e0b;color:#fff">-chi, -lik, -uvchi</span>
+      </div>
+      <div class="morph-card reveal" style="background:#eff6ff;border-color:#bfdbfe">
+        <div class="m-top"><span class="m-chip" style="background:#3b82f6"></span><h4>Ko'plik</h4></div>
+        <p>Ko'plik ma'nosini bildiruvchi qo'shimcha.</p>
+        <span class="m-ex mono" style="background:#3b82f6;color:#fff">-lar</span>
+      </div>
+      <div class="morph-card reveal" style="background:#f5f3ff;border-color:#ddd6fe">
+        <div class="m-top"><span class="m-chip" style="background:#8b5cf6"></span><h4>Egalik</h4></div>
+        <p>Egalikni ko'rsatuvchi qo'shimcha.</p>
+        <span class="m-ex mono" style="background:#8b5cf6;color:#fff">-im, -ing, -i</span>
+      </div>
+      <div class="morph-card reveal" style="background:#fef2f2;border-color:#fecaca">
+        <div class="m-top"><span class="m-chip" style="background:#ef4444"></span><h4>Kelishik</h4></div>
+        <p>Kelishik qo'shimchalari (qaratqich, tushum...).</p>
+        <span class="m-ex mono" style="background:#ef4444;color:#fff">-ning, -ni, -ga, -da, -dan</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ CTA ═══════════════════════════════ -->
+<section class="cta-block">
+  <div class="container">
+    <div class="cta-card reveal">
+      <h2>O'zbek tili matnlari bilan ishlashni boshlang</h2>
+      <p>So'z yoki butun matnni shu zahoti tahlil qiling — barcha vositalar bir joyda.</p>
+      <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+        <a href="#tahlil" class="btn btn-white btn-lg"><i class="bi bi-cursor-text"></i> Tahlilni boshlash</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><img src="{% static 'image/logo-light.svg' %}" alt="UzbekMorph" class="brand-logo-img" style="height:38px" /></div>
+        <p class="footer-desc">O'zbek tili uchun tokenizatsiya, leksik va morfologik tahlil platformasi. Tensor FSM asosida ishlaydi.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Vositalar</h5>
+        <a href="#tahlil">Matn tahlili</a>
+        <a href="/analyze/">Morfologik tahlil</a>
+        <a href="/compare/">Taqqoslash</a>
+        <a href="/batch/">Hujjat · TXT → CSV</a>
+      </div>
+      <div class="footer-col">
+        <h5>Platforma</h5>
+        <a href="/train/">Model o'qitish</a>
+        <a href="/evaluate/">Baholash</a>
+        <a href="#bosqichlar">Tahlil bosqichlari</a>
+      </div>
+      <div class="footer-col">
+        <h5>Boshqa</h5>
+        <a href="/biz-haqimizda/">Biz haqimizda</a>
+        <a href="/aloqa/">Aloqa</a>
+        <a href="/imkoniyatlar/">Imkoniyatlar</a>
+        <a href="#morfema">Morfema turlari</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 UzbekMorph — Tensor FSM morfologik tahlil tizimi</span>
+      <span>O'zbek tili uchun mehr bilan ishlangan</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const KIND = {
+    prefix:       { bg:'#eef2ff', text:'#4f46e5', border:'#c7d2fe', lbl:'Prefiks' },
+    stem:         { bg:'#ecfdf5', text:'#059669', border:'#a7f3d0', lbl:"O'zak" },
+    derivational: { bg:'#fffbeb', text:'#d97706', border:'#fde68a', lbl:"So'z yasovchi" },
+    plural:       { bg:'#eff6ff', text:'#2563eb', border:'#bfdbfe', lbl:"Ko'plik" },
+    possessive:   { bg:'#f5f3ff', text:'#7c3aed', border:'#ddd6fe', lbl:'Egalik' },
+    case:         { bg:'#fef2f2', text:'#dc2626', border:'#fecaca', lbl:'Kelishik' },
+    other:        { bg:'#f1f5f9', text:'#475569', border:'#e2e8f0', lbl:"Qo'shimcha" },
+  };
+  const SOLID = { prefix:'#6366f1', stem:'#10b981', derivational:'#f59e0b', plural:'#3b82f6', possessive:'#8b5cf6', case:'#ef4444', other:'#6b7280' };
+  // Leksik (so'z turkumi) ranglari
+  const POS = {
+    noun: { bg:'#ecfdf5', text:'#059669', border:'#a7f3d0' },
+    verb: { bg:'#eef2ff', text:'#4f46e5', border:'#c7d2fe' },
+    adj:  { bg:'#fffbeb', text:'#d97706', border:'#fde68a' },
+    stem: { bg:'#f1f5f9', text:'#475569', border:'#e2e8f0' },
+  };
+
+  // ── Header scroll ──
+  const header = document.getElementById('siteHeader');
+  const syncHeaderScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  syncHeaderScroll();
+  window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+
+  // ── Mobile nav ──
+  const nav = document.getElementById('headerNav');
+  document.getElementById('navToggle').addEventListener('click', () => nav.classList.toggle('open'));
+  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => nav.classList.remove('open')));
+
+  // ── Reveal ──
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+  function csrf() {
+    return document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1] || '';
+  }
+  const pct = v => (v * 100).toFixed(1) + '%';
+
+  // ── Hero auto animation ──
+  const HERO = [
+    { word:'kitoblarimdan', conf:'96.4%', segs:[['kitob','stem'],['lar','plural'],['im','possessive'],['dan','case']] },
+    { word:'maktablarga',   conf:'94.1%', segs:[['maktab','stem'],['lar','plural'],['ga','case']] },
+    { word:'ishchilarning',  conf:'95.8%', segs:[['ish','stem'],['chi','derivational'],['lar','plural'],['ning','case']] },
+    { word:'do\u2019stligimiz', conf:'93.2%', segs:[['do\u2019st','stem'],['lik','derivational'],['imiz','possessive']] },
+  ];
+  let heroIdx = 0;
+  function renderHero(item) {
+    document.getElementById('heroWord').textContent = item.word;
+    document.getElementById('heroConf').textContent = item.conf;
+    document.getElementById('heroCount').textContent = item.segs.length;
+    document.getElementById('heroSegs').innerHTML = item.segs.map(([t, k], i) => {
+      const c = KIND[k];
+      return `<span class="seg" style="background:${c.bg};border-color:${c.border};animation-delay:${i*0.09}s">
+        <span class="s-lbl" style="color:${c.text}">${c.lbl}</span>
+        <span class="s-txt" style="color:${c.text}">${t}</span></span>`;
+    }).join('');
+  }
+  renderHero(HERO[0]);
+  setInterval(() => { heroIdx = (heroIdx + 1) % HERO.length; renderHero(HERO[heroIdx]); }, 3200);
+
+  // ── Tab switching ──
+  const wordMode = document.getElementById('wordMode');
+  const textMode = document.getElementById('textMode');
+  document.querySelectorAll('.an-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.an-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const isWord = tab.dataset.mode === 'word';
+      wordMode.classList.toggle('hidden', !isWord);
+      textMode.classList.toggle('hidden', isWord);
+    });
+  });
+
+  // ── Word analysis ──
+  const wordResult = document.getElementById('wordResult');
+  const wordInput = document.getElementById('wordInput');
+  const wordBtn = document.getElementById('wordBtn');
+  function segBadge(s) {
+    const c = KIND[s.kind] || KIND.other;
+    return `<span class="seg" style="background:${c.bg};border-color:${c.border};animation-delay:0s;opacity:1;transform:none">
+      <span class="s-lbl" style="color:${c.text}">${s.label || c.lbl}</span>
+      <span class="s-txt" style="color:${c.text}">${s.text}</span></span>`;
+  }
+  async function runWord() {
+    const word = wordInput.value.trim();
+    if (!word) return;
+    wordResult.innerHTML = '<div class="spinner"></div>';
+    wordBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify({ word }) });
+      const data = await resp.json();
+      if (data.error) { wordResult.innerHTML = `<div class="live-empty"><i class="bi bi-exclamation-triangle" style="color:#ef4444;opacity:.7"></i>${data.error}</div>`; return; }
+      wordResult.innerHTML = `
+        <div class="live-word">${data.word}</div>
+        <div class="live-segs">${data.segment_info.map(segBadge).join('')}</div>
+        <div class="live-metrics">
+          <div class="metric-chip"><div class="mc-lbl">Ishonchlilik</div><div class="mc-val" style="color:var(--green-dark)">${pct(data.confidence)}</div></div>
+          <div class="metric-chip"><div class="mc-lbl">Qamrov</div><div class="mc-val" style="color:var(--blue)">${pct(data.coverage)}</div></div>
+          <div class="metric-chip"><div class="mc-lbl">Bo'laklar</div><div class="mc-val">${data.segments.length}</div></div>
+        </div>`;
+    } catch (e) {
+      wordResult.innerHTML = `<div class="live-empty"><i class="bi bi-wifi-off" style="color:#ef4444;opacity:.7"></i>Tarmoq xatosi: ${e.message}</div>`;
+    } finally { wordBtn.disabled = false; }
+  }
+  wordBtn.addEventListener('click', runWord);
+  wordInput.addEventListener('keydown', e => { if (e.key === 'Enter') runWord(); });
+
+  // ── Text analysis ──
+  const textResult = document.getElementById('textResult');
+  const textInput = document.getElementById('textInput');
+  const textBtn = document.getElementById('textBtn');
+  function escapeHtml(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function renderTokenFlow(tokens) {
+    return tokens.map(t => {
+      if (t.type === 'punct') return `<span class="tok punct">${escapeHtml(t.text)}</span>`;
+      if (t.type === 'number') return `<span class="tok number">${escapeHtml(t.text)}</span>`;
+      const p = POS[t.lex_kind] || POS.stem;
+      return `<span class="tok" style="background:${p.bg};color:${p.text};border-color:${p.border}">${escapeHtml(t.text)}</span>`;
+    }).join('');
+  }
+  function renderWordCards(tokens) {
+    const words = tokens.filter(t => t.type === 'word');
+    if (!words.length) return '<div class="live-empty"><i class="bi bi-emoji-neutral"></i>So\'z topilmadi</div>';
+    return `<div class="word-cards">` + words.map(t => {
+      const p = POS[t.lex_kind] || POS.stem;
+      const segs = (t.segment_info || []).map(s => {
+        const c = KIND[s.kind] || KIND.other;
+        return `<span class="wc-seg" style="background:${c.bg};border-color:${c.border}">
+          <span class="ws-lbl" style="color:${c.text}">${s.label || c.lbl}</span>
+          <span class="ws-txt" style="color:${c.text}">${s.text}</span></span>`;
+      }).join('');
+      return `<div class="word-card">
+        <div class="wc-top">
+          <div>
+            <div class="wc-word">${escapeHtml(t.text)}</div>
+            <div class="wc-lemma">o'zak: <b>${escapeHtml(t.lemma || '')}</b></div>
+          </div>
+          <span class="pos-badge" style="background:${p.bg};color:${p.text};border-color:${p.border}">${t.lex_label}</span>
+        </div>
+        <div class="wc-segs">${segs}</div>
+      </div>`;
+    }).join('') + `</div>`;
+  }
+  function statChip(lbl, val, color) {
+    return `<div class="metric-chip"><div class="mc-lbl">${lbl}</div><div class="mc-val"${color?` style="color:${color}"`:''}>${val}</div></div>`;
+  }
+  async function runText() {
+    const text = textInput.value.trim();
+    if (!text) return;
+    textResult.innerHTML = '<div class="spinner"></div>';
+    textBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/text-analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify({ text }) });
+      const data = await resp.json();
+      if (data.error) { textResult.innerHTML = `<div class="live-empty"><i class="bi bi-exclamation-triangle" style="color:#ef4444;opacity:.7"></i>${data.error}</div>`; return; }
+      const s = data.stats;
+      textResult.innerHTML = `
+        <div class="layer">
+          <div class="live-metrics" style="justify-content:flex-start">
+            ${statChip('Tokenlar', s.tokens)}
+            ${statChip("So'zlar", s.words, 'var(--green-dark)')}
+            ${statChip('Noyob', s.unique, 'var(--blue)')}
+            ${statChip('Morfemalar', s.morphemes, 'var(--violet)')}
+            ${statChip('Gaplar', s.sentences)}
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-head"><span class="lh-num">1</span> Tokenizatsiya</div>
+          <div class="token-flow">${renderTokenFlow(data.tokens)}</div>
+        </div>
+        <div class="layer">
+          <div class="layer-head"><span class="lh-num">2</span> Leksik va morfologik tahlil</div>
+          ${renderWordCards(data.tokens)}
+        </div>`;
+    } catch (e) {
+      textResult.innerHTML = `<div class="live-empty"><i class="bi bi-wifi-off" style="color:#ef4444;opacity:.7"></i>Tarmoq xatosi: ${e.message}</div>`;
+    } finally { textBtn.disabled = false; }
+  }
+  textBtn.addEventListener('click', runText);
+
+  // ── Example pills ──
+  document.querySelectorAll('.ex-pill').forEach(p => p.addEventListener('click', () => {
+    if (p.dataset.mode === 'text') { textInput.value = p.textContent.trim(); runText(); }
+    else { wordInput.value = p.textContent.trim(); runWord(); }
+  }));
+
+  // ── Showcase animation ──
+  const videoStage = document.getElementById('videoStage');
+  const SHOW = [['ma\u2019lumotlaringizdan',[['ma\u2019lumot','stem'],['lar','plural'],['ingiz','possessive'],['dan','case']]]];
+  document.getElementById('videoPlay').addEventListener('click', playShowcase);
+  function playShowcase() {
+    const [word, segs] = SHOW[0];
+    videoStage.innerHTML = `<div class="vid-anim-word">${word}</div><div class="vid-anim-segs" id="vidSegs"></div>`;
+    const box = document.getElementById('vidSegs');
+    segs.forEach(([t, k], i) => {
+      setTimeout(() => {
+        const span = document.createElement('span');
+        span.className = 'vid-seg';
+        span.style.background = SOLID[k];
+        span.textContent = t;
+        span.style.opacity = '0';
+        span.style.transition = 'opacity .4s, transform .4s';
+        span.style.transform = 'translateY(8px)';
+        box.appendChild(span);
+        requestAnimationFrame(() => { span.style.opacity = '1'; span.style.transform = 'none'; });
+      }, 350 + i * 500);
+    });
+    setTimeout(() => {
+      videoStage.innerHTML = `<div class="video-play" id="videoPlay2"><i class="bi bi-arrow-repeat"></i></div><div class="video-caption">Yana ko'rish</div>`;
+      document.getElementById('videoPlay2').addEventListener('click', playShowcase);
+    }, 350 + segs.length * 500 + 1400);
+  }
+</script>
+</body>
+</html>

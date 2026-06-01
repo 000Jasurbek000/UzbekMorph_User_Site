@@ -1,0 +1,40 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">Matn kiriting</div>
+    <textarea id="textInput" class="tool-textarea">Talabalar universitetimizning kutubxonasidan ko'plab kitoblarni olib ketishdi.</textarea>
+    <div class="ex-pills"><span class="ex-pill">O'qituvchilar maktabimizda dars berishadi.</span></div>
+    <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-card-list"></i> Leksik tahlil</button>
+  </div>
+  <div class="panel"><div class="panel-title">So'zlar, o'zak va turkum</div><div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-card-list"></i>Natija shu yerda</div></div></div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+const input = document.getElementById('textInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn');
+function renderLexical(tokens) {
+  const words = tokens.filter(t => t.type === 'word');
+  if (!words.length) return '<div class="result-empty">So\'z topilmadi</div>';
+  return '<div class="word-cards">' + words.map(t => {
+    const p = UM.POS[t.lex_kind] || UM.POS.stem;
+    return `<div class="word-card"><div class="wc-top"><div><div class="wc-word">${UM.escapeHtml(t.text)}</div><div class="wc-lemma">o'zak: <b>${UM.escapeHtml(t.lemma||'')}</b></div></div><span class="pos-badge" style="background:${p.bg};color:${p.text};border-color:${p.border}">${t.lex_label}</span></div></div>`;
+  }).join('') + '</div>';
+}
+async function run() {
+  const text = input.value.trim(); if (!text) return;
+  UM.showLoading(box); btn.disabled = true;
+  try {
+    const r = await fetch('/api/text-analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':UM.csrf()}, body: JSON.stringify({text}) });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); return; }
+    box.innerHTML = renderLexical(d.tokens);
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+UM.bindExamples('.ex-pill', input, run);
+</script>
+{% endblock %}

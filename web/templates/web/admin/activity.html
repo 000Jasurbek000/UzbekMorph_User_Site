@@ -1,0 +1,135 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block nav_activity %}active{% endblock %}
+{% block title %}Faollik hisoboti{% endblock %}
+{% block topbar_title %}Faollik hisoboti{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="{% static 'css/admin/activity.css' %}">
+
+{% endblock %}
+
+{% block content %}
+<div style="padding:28px 32px;max-width:1200px;">
+
+  <!-- Back + hero -->
+  <a href="/admin/dashboard/" class="d-inline-flex align-items-center gap-2 mb-4 text-decoration-none" style="color:#64748b;font-size:.83rem;"><i class="bi bi-chevron-left"></i> Dashboard</a>
+
+  <!-- Empty state notice (hidden by default) -->
+  <div id="emptyNotice" style="display:none;margin-bottom:20px;padding:14px 18px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:12px;font-size:.83rem;color:#f59e0b;">
+    <i class="bi bi-info-circle me-2"></i>Hali hech qanday so'rov yozilmagan. <code>/api/analyze/</code>, <code>/api/compare/</code> yoki batch endpointlaridan foydalanilganda ma'lumotlar shu yerda ko'rinadi.
+  </div>
+
+  <div class="act-hero">
+    <div class="act-hero-icon"><i class="bi bi-activity"></i></div>
+    <div>
+      <div class="act-hero-title">Faollik hisoboti</div>
+      <div class="act-hero-sub">Oxirgi 30 kun davomidagi tahlil so'rovlari statistikasi — kunlik, haftalik va umumiy ko'rinish.</div>
+    </div>
+    <div style="margin-left:auto;text-align:right;flex-shrink:0;">
+      <div style="font-size:2rem;font-weight:800;color:var(--brand-primary);line-height:1;" id="heroTotal">—</div>
+      <div style="font-size:.75rem;color:#64748b;">oxirgi 30 kun</div>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="act-cards">
+    <div class="act-card">
+      <div class="act-card-icon" style="background:rgba(16,185,129,.12);"><i class="bi bi-bar-chart-fill" style="color:#10b981;"></i></div>
+      <div class="act-card-val" id="sc-total">—</div>
+      <div class="act-card-lbl">Jami so'rovlar</div>
+      <div class="act-card-trend" style="color:#10b981;" id="sc-total-sub">30 kun</div>
+    </div>
+    <div class="act-card">
+      <div class="act-card-icon" style="background:rgba(99,102,241,.12);"><i class="bi bi-calendar-day" style="color:#818cf8;"></i></div>
+      <div class="act-card-val" id="sc-avg">—</div>
+      <div class="act-card-lbl">Kunlik o'rtacha</div>
+      <div class="act-card-trend" style="color:#818cf8;">so'rov/kun</div>
+    </div>
+    <div class="act-card">
+      <div class="act-card-icon" style="background:rgba(245,158,11,.12);"><i class="bi bi-arrow-up-circle-fill" style="color:#f59e0b;"></i></div>
+      <div class="act-card-val" id="sc-peak">—</div>
+      <div class="act-card-lbl">Eng ko'p (1 kunda)</div>
+      <div class="act-card-trend" style="color:#f59e0b;" id="sc-peak-day">—</div>
+    </div>
+    <div class="act-card">
+      <div class="act-card-icon" style="background:rgba(239,68,68,.12);"><i class="bi bi-arrow-down-circle" style="color:#f87171;"></i></div>
+      <div class="act-card-val" id="sc-min">—</div>
+      <div class="act-card-lbl">Eng kam (1 kunda)</div>
+      <div class="act-card-trend" style="color:#f87171;" id="sc-min-day">—</div>
+    </div>
+  </div>
+
+  <!-- Line chart -->
+  <div class="act-panel">
+    <div class="act-panel-hdr">
+      <div class="act-panel-title"><i class="bi bi-graph-up me-1"></i>Kunlik faollik</div>
+      <div class="act-period-tabs">
+        <button class="act-tab active" onclick="setRange(7,this)">7 kun</button>
+        <button class="act-tab" onclick="setRange(14,this)">14 kun</button>
+        <button class="act-tab" onclick="setRange(30,this)">30 kun</button>
+      </div>
+    </div>
+    <div class="big-chart-wrap">
+      <canvas id="activityBigChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Two-col: heatmap + top days -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px;">
+
+    <!-- Heatmap -->
+    <div class="act-panel" style="margin-bottom:0;">
+      <div class="act-panel-title" style="margin-bottom:16px;"><i class="bi bi-grid-3x3 me-1"></i>Haftalik issiqlik xaritasi</div>
+      <div id="heatmapWrap"></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;">
+        <span style="font-size:.68rem;color:#334155;">Kam</span>
+        <div style="display:flex;gap:2px;">
+          <div style="width:12px;height:12px;border-radius:3px;background:rgba(16,185,129,.08);"></div>
+          <div style="width:12px;height:12px;border-radius:3px;background:rgba(16,185,129,.25);"></div>
+          <div style="width:12px;height:12px;border-radius:3px;background:rgba(16,185,129,.50);"></div>
+          <div style="width:12px;height:12px;border-radius:3px;background:rgba(16,185,129,.75);"></div>
+          <div style="width:12px;height:12px;border-radius:3px;background:#10b981;"></div>
+        </div>
+        <span style="font-size:.68rem;color:#334155;">Ko'p</span>
+      </div>
+    </div>
+
+    <!-- Top 5 days -->
+    <div class="act-panel" style="margin-bottom:0;">
+      <div class="act-panel-title" style="margin-bottom:16px;"><i class="bi bi-trophy me-1"></i>Eng faol 5 kun</div>
+      <div id="topDaysList"></div>
+    </div>
+
+  </div>
+
+  <!-- Daily breakdown table -->
+  <div class="act-panel">
+    <div class="act-panel-hdr">
+      <div class="act-panel-title"><i class="bi bi-table me-1"></i>Kunlik jadval (oxirgi 30 kun)</div>
+      <div style="font-size:.75rem;color:#334155;" id="tableRange">—</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="act-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Sana</th>
+            <th>Hafta kuni</th>
+            <th>So'rovlar</th>
+            <th>Nisbat</th>
+            <th>Progress</th>
+          </tr>
+        </thead>
+        <tbody id="actTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/activity.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "web/base.html" %}
+{% block title %}Taqqoslash{% endblock %}
+{% block nav_compare %}active{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+
+    <div class="mb-5">
+      <a href="/" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none" style="color:#64748b;font-size:.85rem;">
+        <i class="bi bi-chevron-left"></i> Bosh sahifaga
+      </a>
+      <div class="section-tag"><i class="bi bi-layout-split me-1"></i>Taqqoslash</div>
+      <h1 class="fw-700 mb-1" style="font-size:2rem;color:#f1f5f9;">Ikki usulni solishtiring</h1>
+      <p style="color:#64748b;">Tensor FSM (AI model) va Suffix Lexicon (qoida asosida) usullarini bir so'z ustida sinab ko'ring</p>
+    </div>
+
+    <!-- Input -->
+    <div class="row justify-content-center mb-4">
+      <div class="col-lg-7">
+        <div class="card-dark p-4">
+          <div class="d-flex gap-2">
+            <input id="compareInput" type="text" class="input-dark form-control form-control-lg flex-1"
+              placeholder="So'z kiriting..." autocomplete="off" spellcheck="false" />
+            <button class="btn-brand btn px-4" onclick="doCompare()">
+              <i class="bi bi-layout-split me-1"></i>Taqqosla
+            </button>
+          </div>
+          <div class="mt-3">
+            <span style="font-size:.75rem;color:#475569;margin-right:6px;">Misollar:</span>
+            {% for w in example_words %}
+            <span class="example-pill" onclick="fillAndCompare('{{ w }}')">{{ w }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="compareLoading" class="d-none text-center py-5">
+      <div class="spinner-border spinner-brand mb-3" style="width:2.5rem;height:2.5rem;"></div>
+      <p style="color:#475569;">Taqqoslanmoqda...</p>
+    </div>
+
+    <!-- Error -->
+    <div id="compareError" class="d-none alert-dark-danger p-4 mb-3 row justify-content-center">
+      <div class="col-lg-8"><i class="bi bi-exclamation-triangle me-2"></i><span id="compareErrorText"></span></div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="text-center py-5" style="color:#334155;">
+      <div style="font-size:3.5rem;margin-bottom:1rem;">⚖️</div>
+      <div class="fw-600 mb-1" style="color:#475569;font-size:1.05rem;">Taqqoslash natijalari bu yerda</div>
+      <div style="font-size:.88rem;color:#334155;">So'z kiriting va «Taqqosla» tugmasini bosing</div>
+    </div>
+
+    <!-- Result -->
+    <div id="compareResult" class="d-none">
+      <!-- Header -->
+      <div class="text-center mb-4">
+        <span id="compareWord" style="font-size:1.8rem;font-weight:800;color:#f1f5f9;font-family:'JetBrains Mono',monospace;"></span>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <!-- FSM card -->
+        <div class="col-md-6">
+          <div class="card-dark p-4 h-100" id="fsmCard">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div style="width:40px;height:40px;background:rgba(16,185,129,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                <i class="bi bi-cpu" style="color:var(--brand-primary);font-size:1.1rem;"></i>
+              </div>
+              <div>
+                <div class="fw-700" style="color:#f1f5f9;">Tensor FSM Model</div>
+                <div style="font-size:.75rem;color:#64748b;">Sun'iy intellekt asosida o'rgatilgan</div>
+              </div>
+              <div class="ms-auto">
+                <span style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7;font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:20px;">
+                  <span id="fsmConf"></span>
+                </span>
+              </div>
+            </div>
+            <div id="fsmSegmented" class="mb-3" style="font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;color:var(--brand-primary);"></div>
+            <div id="fsmBadges"></div>
+          </div>
+        </div>
+
+        <!-- Lexicon card -->
+        <div class="col-md-6">
+          <div class="card-dark p-4 h-100" id="lexCard">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div style="width:40px;height:40px;background:rgba(245,158,11,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+                <i class="bi bi-book" style="color:#f59e0b;font-size:1.1rem;"></i>
+              </div>
+              <div>
+                <div class="fw-700" style="color:#f1f5f9;">Suffix Lexicon</div>
+                <div style="font-size:.75rem;color:#64748b;">Qo'shimchalar lug'ati qoidasi</div>
+              </div>
+              <div class="ms-auto">
+                <span style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:20px;">Qoida</span>
+              </div>
+            </div>
+            <div id="lexSegmented" class="mb-3" style="font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;color:#f59e0b;"></div>
+            <div id="lexBadges"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verdict -->
+      <div id="compareVerdict" class="p-4 text-center" style="border-radius:14px;"></div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const KIND_COLORS = {
+  prefix:      { bg:'rgba(99,102,241,.15)',  text:'#a5b4fc', border:'rgba(99,102,241,.3)' },
+  stem:        { bg:'rgba(16,185,129,.15)',  text:'#6ee7b7', border:'rgba(16,185,129,.3)' },
+  derivational:{ bg:'rgba(245,158,11,.15)', text:'#fcd34d', border:'rgba(245,158,11,.3)' },
+  plural:      { bg:'rgba(59,130,246,.15)',  text:'#93c5fd', border:'rgba(59,130,246,.3)' },
+  possessive:  { bg:'rgba(139,92,246,.15)', text:'#c4b5fd', border:'rgba(139,92,246,.3)' },
+  case:        { bg:'rgba(239,68,68,.15)',   text:'#fca5a5', border:'rgba(239,68,68,.3)' },
+  other:       { bg:'rgba(107,114,128,.15)',text:'#d1d5db', border:'rgba(107,114,128,.3)' },
+};
+
+function buildBadges(list) {
+  return list.map(s => {
+    const c = KIND_COLORS[s.kind] || KIND_COLORS.other;
+    return `<span class="seg-badge" style="background:${c.bg};border-color:${c.border};">
+      <span class="seg-label" style="color:${c.text};opacity:.8;">${s.label}</span>
+      <span class="seg-text" style="color:${c.text};">${s.text}</span>
+    </span>`;
+  }).join('');
+}
+
+function pct(v) { return (v*100).toFixed(1)+'%'; }
+function csrfToken() {
+  return document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1]||'';
+}
+
+function fillAndCompare(w) {
+  document.getElementById('compareInput').value = w;
+  doCompare();
+}
+
+async function doCompare() {
+  const word = document.getElementById('compareInput').value.trim();
+  if (!word) return;
+
+  document.getElementById('emptyState').classList.add('d-none');
+  document.getElementById('compareResult').classList.add('d-none');
+  document.getElementById('compareError').classList.add('d-none');
+  document.getElementById('compareLoading').classList.remove('d-none');
+
+  try {
+    const resp = await fetch('/api/compare/', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken()},
+      body:JSON.stringify({word}),
+    });
+    const data = await resp.json();
+    document.getElementById('compareLoading').classList.add('d-none');
+
+    if (data.error) {
+      document.getElementById('compareErrorText').textContent = data.error;
+      document.getElementById('compareError').classList.remove('d-none');
+      return;
+    }
+
+    document.getElementById('compareWord').textContent = data.word;
+    document.getElementById('fsmSegmented').textContent = data.model.segmented;
+    document.getElementById('fsmBadges').innerHTML = buildBadges(data.model.info);
+    document.getElementById('fsmConf').textContent = pct(data.model.confidence);
+    document.getElementById('lexSegmented').textContent = data.lexicon.segmented;
+    document.getElementById('lexBadges').innerHTML = buildBadges(data.lexicon.info);
+
+    const fsmCard = document.getElementById('fsmCard');
+    const lexCard = document.getElementById('lexCard');
+    const verdict = document.getElementById('compareVerdict');
+
+    if (data.same) {
+      fsmCard.style.borderTop = '3px solid var(--brand-primary)';
+      lexCard.style.borderTop = '3px solid var(--brand-primary)';
+      verdict.style.cssText = 'background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:14px;';
+      verdict.innerHTML = `<div style="font-size:1.1rem;font-weight:700;color:#6ee7b7;margin-bottom:6px;">
+        <i class="bi bi-check-circle-fill me-2"></i>Ikkala usul bir xil natija berdi</div>
+        <div style="font-size:.88rem;color:#4b7c62;">Tensor FSM va Suffix Lexicon: <code style="color:var(--brand-primary);">${data.model.segmented}</code></div>`;
+    } else {
+      fsmCard.style.borderTop = '3px solid var(--brand-primary)';
+      lexCard.style.borderTop = '3px solid #f59e0b';
+      verdict.style.cssText = 'background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:14px;';
+      verdict.innerHTML = `<div style="font-size:1.1rem;font-weight:700;color:#fcd34d;margin-bottom:6px;">
+        <i class="bi bi-info-circle-fill me-2"></i>Natijalar farq qildi</div>
+        <div style="font-size:.88rem;color:#78624a;">
+          FSM: <code style="color:var(--brand-primary);">${data.model.segmented}</code> &nbsp;|&nbsp;
+          Lexicon: <code style="color:#f59e0b;">${data.lexicon.segmented}</code>
+        </div>`;
+    }
+    document.getElementById('compareResult').classList.remove('d-none');
+  } catch(e) {
+    document.getElementById('compareLoading').classList.add('d-none');
+    document.getElementById('compareErrorText').textContent = 'Tarmoq xatosi: ' + e.message;
+    document.getElementById('compareError').classList.remove('d-none');
+  }
+}
+
+document.getElementById('compareInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doCompare();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "web/base.html" %}
+{% block title %}Model baholash{% endblock %}
+{% block nav_eval %}active{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+
+    <div class="mb-5">
+      <a href="/" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none" style="color:#64748b;font-size:.85rem;">
+        <i class="bi bi-chevron-left"></i> Bosh sahifaga
+      </a>
+      <div class="section-tag"><i class="bi bi-bar-chart-line me-1"></i>Baholash</div>
+      <h1 class="fw-700 mb-1" style="font-size:2rem;color:#f1f5f9;">Model ko'rsatkichlari</h1>
+      <p style="color:#64748b;">Dataset ustida Tensor FSM modelni to'liq baholash</p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Settings panel -->
+      <div class="col-lg-4">
+        <div class="card-dark p-4 sticky-top" style="top:90px;">
+          <h6 class="fw-600 mb-3" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">Sozlamalar</h6>
+
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.82rem;color:#64748b;">Dataset fayli</label>
+            <input id="evalDataPath" type="text" class="input-dark form-control" value="{{ data_path }}" />
+            <div style="font-size:.72rem;color:#475569;margin-top:4px;">CSV formatida bo'lishi kerak</div>
+          </div>
+
+          <button id="evalBtn" class="btn-brand btn w-100 py-2" onclick="doEvaluate()">
+            <i class="bi bi-play-fill me-2"></i>Baholashni boshlash
+          </button>
+
+          <!-- Info box -->
+          <div class="mt-4 p-3" style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;">
+            <div style="font-size:.78rem;color:#94a3b8;line-height:1.7;">
+              <div class="fw-600 mb-1" style="color:#a5b4fc;">Hisoblash qancha vaqt oladi?</div>
+              11,595 ta so'z uchun baholash taxminan 10-30 soniya ketishi mumkin.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results panel -->
+      <div class="col-lg-8">
+        <!-- Loading -->
+        <div id="evalLoading" class="d-none text-center py-5">
+          <div class="spinner-border spinner-brand mb-3" style="width:3rem;height:3rem;"></div>
+          <p class="fw-600 mb-1" style="color:#e2e8f0;">Baholanmoqda...</p>
+          <p style="color:#475569;font-size:.88rem;">Biroz sabr qiling, bu vaqt ketishi mumkin</p>
+        </div>
+
+        <!-- Error -->
+        <div id="evalError" class="d-none alert-dark-danger p-4 mb-3">
+          <i class="bi bi-exclamation-triangle me-2"></i><span id="evalErrorText"></span>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="text-center py-5" style="color:#334155;">
+          <div style="font-size:3.5rem;margin-bottom:1rem;">📊</div>
+          <div class="fw-600 mb-1" style="color:#475569;font-size:1.05rem;">Baholash natijalari bu yerda</div>
+          <div style="font-size:.88rem;color:#334155;">«Baholashni boshlash» tugmasini bosing</div>
+        </div>
+
+        <!-- Metrics -->
+        <div id="metricsResult" class="d-none">
+          <!-- Main 3 metrics -->
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid var(--brand-primary);">
+                <div id="mWordAcc" style="font-size:2.4rem;font-weight:800;color:var(--brand-primary);">—</div>
+                <div class="fw-600 mt-1" style="color:#94a3b8;font-size:.82rem;">So'z aniqligi</div>
+                <div style="font-size:.73rem;color:#475569;margin-top:3px;">Butun so'z to'g'ri ajratilgan</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid #818cf8;">
+                <div id="mStateAcc" style="font-size:2.4rem;font-weight:800;color:#818cf8;">—</div>
+                <div class="fw-600 mt-1" style="color:#94a3b8;font-size:.82rem;">Holat aniqligi</div>
+                <div style="font-size:.73rem;color:#475569;margin-top:3px;">Har bir harf holati to'g'ri</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="card-dark p-4 text-center" style="border-top:3px solid #f59e0b;">
+                <div id="mBoundF1" style="font-size:2.4rem;font-weight:800;color:#f59e0b;">—</div>
+                <div class="fw-600 mt-1" style="color:#94a3b8;font-size:.82rem;">Boundary F1</div>
+                <div style="font-size:.73rem;color:#475569;margin-top:3px;">Chegara topish aniqligi</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary metrics -->
+          <div class="card-dark p-4 mb-4">
+            <h6 class="fw-600 mb-4" style="color:#64748b;font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;">Qo'shimcha ko'rsatkichlar</h6>
+            <div class="row g-4 text-center">
+              <div class="col-6 col-sm-3">
+                <div style="font-size:.72rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Jami so'zlar</div>
+                <div id="mTotal" style="font-size:1.6rem;font-weight:800;color:#e2e8f0;">—</div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div style="font-size:.72rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Precision</div>
+                <div id="mPrec" style="font-size:1.6rem;font-weight:800;color:#e2e8f0;">—</div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div style="font-size:.72rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Recall</div>
+                <div id="mRecall" style="font-size:1.6rem;font-weight:800;color:#e2e8f0;">—</div>
+              </div>
+              <div class="col-6 col-sm-3">
+                <div style="font-size:.72rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;">Avg. Ishonch</div>
+                <div id="mConf" style="font-size:1.6rem;font-weight:800;color:#e2e8f0;">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metric explanations -->
+          <div class="card-dark p-4 mb-4">
+            <h6 class="fw-600 mb-3" style="color:#64748b;font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;">Ko'rsatkichlar izohi</h6>
+            <div class="d-flex flex-column gap-3">
+
+              <div class="d-flex gap-3 align-items-start">
+                <div style="min-width:10px;height:10px;border-radius:50%;background:var(--brand-primary);margin-top:5px;flex-shrink:0;"></div>
+                <div>
+                  <span class="fw-600" style="color:#e2e8f0;font-size:.85rem;">So'z aniqligi (Word Accuracy)</span>
+                  <p style="color:#64748b;font-size:.78rem;margin:2px 0 0;">Model tomonidan <strong style="color:#94a3b8;">butunlay to'g'ri</strong> ajratilgan so'zlar ulushi. Masalan, «kitob+lar+dan» ni aynan shunday topsa — 1 ball. Bitta harf ham noto'g'ri bo'lsa — 0 ball. Eng qattiq mezon.</p>
+                </div>
+              </div>
+
+              <div class="d-flex gap-3 align-items-start">
+                <div style="min-width:10px;height:10px;border-radius:50%;background:#818cf8;margin-top:5px;flex-shrink:0;"></div>
+                <div>
+                  <span class="fw-600" style="color:#e2e8f0;font-size:.85rem;">Holat aniqligi (State Accuracy)</span>
+                  <p style="color:#64748b;font-size:.78rem;margin:2px 0 0;">Har bir <strong style="color:#94a3b8;">alohida harf</strong> to'g'ri holatga (stem/suffix/boundary) biriktirilgan bo'lsa hisoblanadi. So'z aniqligi past bo'lsa ham, holat aniqligi yuqori bo'lishi mumkin — model «deyarli to'g'ri» ishlayapti degani.</p>
+                </div>
+              </div>
+
+              <div class="d-flex gap-3 align-items-start">
+                <div style="min-width:10px;height:10px;border-radius:50%;background:#f59e0b;margin-top:5px;flex-shrink:0;"></div>
+                <div>
+                  <span class="fw-600" style="color:#e2e8f0;font-size:.85rem;">Boundary F1</span>
+                  <p style="color:#64748b;font-size:.78rem;margin:2px 0 0;">Model morfema <strong style="color:#94a3b8;">chegaralarini</strong> (masalan, «kitob» va «lar» orasini) qanchalik aniq topayotgani. Precision va Recall ning uyg'un o'rtachasi. Morfologik tahlil uchun eng muhim metrika.</p>
+                </div>
+              </div>
+
+              <div class="d-flex gap-3 align-items-start">
+                <div style="min-width:10px;height:10px;border-radius:50%;background:#34d399;margin-top:5px;flex-shrink:0;"></div>
+                <div>
+                  <span class="fw-600" style="color:#e2e8f0;font-size:.85rem;">Precision va Recall</span>
+                  <p style="color:#64748b;font-size:.78rem;margin:2px 0 0;"><strong style="color:#94a3b8;">Precision</strong> — model topgan chegaralarning nechta foizi haqiqatan to'g'ri. <strong style="color:#94a3b8;">Recall</strong> — haqiqiy chegaralarning nechta foizini model topdi. Precision yuqori = kam xato chegara. Recall yuqori = chegarani kamlatatmayapti.</p>
+                </div>
+              </div>
+
+              <div class="d-flex gap-3 align-items-start">
+                <div style="min-width:10px;height:10px;border-radius:50%;background:#94a3b8;margin-top:5px;flex-shrink:0;"></div>
+                <div>
+                  <span class="fw-600" style="color:#e2e8f0;font-size:.85rem;">Avg. Ishonch (Average Confidence)</span>
+                  <p style="color:#64748b;font-size:.78rem;margin:2px 0 0;">Model har bir so'z uchun o'ziga qanchalik <strong style="color:#94a3b8;">ishonch bilan</strong> javob bergani. Ehtimollik matritsasi bo'yicha hisoblanadi. Yuqori bo'lsa — model o'ziga ishonadi. Past bo'lsa — noaniq holatlar ko'p.</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Progress bars -->
+          <div class="card-dark p-4">
+            <h6 class="fw-600 mb-4" style="color:#64748b;font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;">Vizual ko'rinish</h6>
+            <div class="mb-4">
+              <div class="d-flex justify-content-between mb-2">
+                <span style="font-size:.85rem;color:#94a3b8;font-weight:500;">So'z aniqligi</span>
+                <span id="barWordAcc" style="font-size:.85rem;color:var(--brand-primary);font-weight:700;"></span>
+              </div>
+              <div style="background:rgba(255,255,255,.06);border-radius:999px;height:8px;">
+                <div id="progressWordAcc" style="background:var(--brand-primary);height:8px;border-radius:999px;transition:width 1s ease;width:0;"></div>
+              </div>
+            </div>
+            <div class="mb-4">
+              <div class="d-flex justify-content-between mb-2">
+                <span style="font-size:.85rem;color:#94a3b8;font-weight:500;">Holat aniqligi</span>
+                <span id="barStateAcc" style="font-size:.85rem;color:#818cf8;font-weight:700;"></span>
+              </div>
+              <div style="background:rgba(255,255,255,.06);border-radius:999px;height:8px;">
+                <div id="progressStateAcc" style="background:#818cf8;height:8px;border-radius:999px;transition:width 1s ease;width:0;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="d-flex justify-content-between mb-2">
+                <span style="font-size:.85rem;color:#94a3b8;font-weight:500;">Boundary F1</span>
+                <span id="barBoundF1" style="font-size:.85rem;color:#f59e0b;font-weight:700;"></span>
+              </div>
+              <div style="background:rgba(255,255,255,.06);border-radius:999px;height:8px;">
+                <div id="progressBoundF1" style="background:#f59e0b;height:8px;border-radius:999px;transition:width 1s ease;width:0;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function pct(v) { return (v*100).toFixed(1)+'%'; }
+function csrfToken() {
+  return document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1]||'';
+}
+
+async function doEvaluate() {
+  const dataPath = document.getElementById('evalDataPath').value.trim();
+  document.getElementById('emptyState').classList.add('d-none');
+  document.getElementById('metricsResult').classList.add('d-none');
+  document.getElementById('evalError').classList.add('d-none');
+  document.getElementById('evalLoading').classList.remove('d-none');
+  document.getElementById('evalBtn').disabled = true;
+
+  try {
+    const resp = await fetch('/api/evaluate/', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken()},
+      body:JSON.stringify({data_path:dataPath}),
+    });
+    const data = await resp.json();
+    document.getElementById('evalLoading').classList.add('d-none');
+    document.getElementById('evalBtn').disabled = false;
+
+    if (data.error) {
+      document.getElementById('evalErrorText').textContent = data.error;
+      document.getElementById('evalError').classList.remove('d-none');
+      return;
+    }
+
+    document.getElementById('mWordAcc').textContent  = pct(data.word_accuracy);
+    document.getElementById('mStateAcc').textContent = pct(data.state_accuracy);
+    document.getElementById('mBoundF1').textContent  = data.boundary_f1.toFixed(4);
+    document.getElementById('mTotal').textContent    = data.total_words.toLocaleString();
+    document.getElementById('mPrec').textContent     = pct(data.boundary_precision);
+    document.getElementById('mRecall').textContent   = pct(data.boundary_recall);
+    document.getElementById('mConf').textContent     = pct(data.average_confidence);
+
+    document.getElementById('barWordAcc').textContent  = pct(data.word_accuracy);
+    document.getElementById('barStateAcc').textContent = pct(data.state_accuracy);
+    document.getElementById('barBoundF1').textContent  = pct(data.boundary_f1);
+
+    document.getElementById('metricsResult').classList.remove('d-none');
+
+    // Animate progress bars
+    requestAnimationFrame(() => {
+      document.getElementById('progressWordAcc').style.width  = pct(data.word_accuracy);
+      document.getElementById('progressStateAcc').style.width = pct(data.state_accuracy);
+      document.getElementById('progressBoundF1').style.width  = pct(data.boundary_f1);
+    });
+  } catch(e) {
+    document.getElementById('evalLoading').classList.add('d-none');
+    document.getElementById('evalBtn').disabled = false;
+    document.getElementById('evalErrorText').textContent = 'Tarmoq xatosi: ' + e.message;
+    document.getElementById('evalError').classList.remove('d-none');
+  }
+}
+</script>
+{% endblock %}

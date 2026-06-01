@@ -1,0 +1,79 @@
+{% extends "web/public_base.html" %}
+{% load static %}
+{% block title %}Biz haqimizda — UzbekMorph{% endblock %}
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Bosh sahifa</a> <i class="bi bi-chevron-right"></i> <span>Biz haqimizda</span></div>
+    <h1>Biz <span>haqimizda</span></h1>
+    <p>UzbekMorph — o'zbek tili matnlarini tokenizatsiya, leksik va morfologik tahlil qilish uchun yaratilgan zamonaviy lingvistik platforma.</p>
+  </div>
+</section>
+
+<section class="info-page">
+  <div class="container">
+    <div class="info-grid">
+      <div class="info-main">
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-bullseye"></i> Bizning maqsadimiz</div>
+          <p class="info-text">O'zbek tili matnlarini avtomatik tahlil qilish jarayonini sodda, tez va aniq qilish. Ilmiy tadqiqotlar, ta'lim, til texnologiyalari va korpus lingvistikasi uchun qulay vosita yaratish — bizning asosiy yo'nalishimiz.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-cpu"></i> Texnologiya</div>
+          <p class="info-text">Platforma Tensor FSM (cheklangan holatli avtomat) modeliga asoslanadi. Model har bir harfni morfologik holatga biriktirib, so'zni o'zak, prefiks, yasovchi, ko'plik, egalik va kelishik qo'shimchalariga ajratadi.</p>
+          <ul class="info-list">
+            <li><i class="bi bi-check-circle-fill"></i> {{ public_stats.training_short }}</li>
+            <li><i class="bi bi-check-circle-fill"></i> {{ public_stats.accuracy_short }}</li>
+            <li><i class="bi bi-check-circle-fill"></i> Real vaqtda so'z va matn tahlili</li>
+            <li><i class="bi bi-check-circle-fill"></i> Katta hujjatlarni CSV formatida eksport qilish</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><i class="bi bi-diagram-3"></i> Nima qilamiz</div>
+          <div class="value-grid">
+            <div class="value-card">
+              <div class="value-icon" style="background:#e0f2fe;color:#0284c7"><i class="bi bi-textarea-t"></i></div>
+              <h4>Tokenizatsiya</h4>
+              <p>Matnni so'z, son va tinish belgilariga ajratish.</p>
+            </div>
+            <div class="value-card">
+              <div class="value-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-card-list"></i></div>
+              <h4>Leksik tahlil</h4>
+              <p>Lemma va so'z turkumini aniqlash.</p>
+            </div>
+            <div class="value-card">
+              <div class="value-icon" style="background:#ecfdf5;color:#059669"><i class="bi bi-diagram-3"></i></div>
+              <h4>Morfologik tahlil</h4>
+              <p>So'zni morfemalarga rangli ajratish.</p>
+            </div>
+            <div class="value-card">
+              <div class="value-icon" style="background:#ede9fe;color:#7c3aed"><i class="bi bi-collection"></i></div>
+              <h4>Hujjat tahlili</h4>
+              <p>Katta fayllarni ommaviy qayta ishlash.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="info-side">
+        <div class="side-card">
+          <h3>Raqamlar</h3>
+          <div class="side-stat"><div class="ss-val">{{ public_stats.total_words_display }}</div><div class="ss-lbl">O'quv misollar</div></div>
+          <div class="side-stat"><div class="ss-val">{{ public_stats.word_accuracy_display }}</div><div class="ss-lbl">So'z aniqligi</div></div>
+          <div class="side-stat"><div class="ss-val">{{ public_stats.capabilities_count }}</div><div class="ss-lbl">Platforma imkoniyati</div></div>
+        </div>
+        <div class="side-card">
+          <h3>Bog'lanish</h3>
+          <p>Savol yoki taklif bo'lsa, biz bilan bog'laning.</p>
+          <a href="/aloqa/" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px"><i class="bi bi-envelope"></i> Aloqa</a>
+        </div>
+        <div class="side-card side-card-soft">
+          <img src="{% static 'image/showcase.png' %}" alt="UzbekMorph platformasi" loading="lazy" />
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

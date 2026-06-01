@@ -1,0 +1,198 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imkoniyatlar — UzbekMorph</title>
+  <meta name="description" content="UzbekMorph platformasining barcha imkoniyatlari: tokenizatsiya, leksik va morfologik tahlil, matn tahlili, taqqoslash va boshqalar." />
+
+  <link rel="icon" href="{% static 'image/logo-icon.svg' %}" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #10b981; --green-dark: #059669; --green-light: #d1fae5; --green-soft: #ecfdf5;
+      --bg: #fff; --bg-soft: #f8fafc; --bg-muted: #f1f5f9; --line: #e2e8f0;
+      --text: #0f172a; --text-2: #334155; --text-3: #64748b; --text-4: #94a3b8;
+      --radius: 18px; --shadow: 0 4px 12px rgba(15,23,42,.06), 0 12px 32px rgba(15,23,42,.07);
+      --shadow-lg: 0 20px 50px rgba(15,23,42,.12); --shadow-green: 0 12px 32px rgba(16,185,129,.25);
+      --max: 1180px;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { text-decoration: none; color: inherit; }
+    .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+    .site-header { position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,.85); backdrop-filter: blur(16px); border-bottom: 1px solid transparent; transition: background .3s, border-color .3s, box-shadow .3s; }
+    .site-header.scrolled {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      border-bottom-color: rgba(255,255,255,.12);
+      box-shadow: 0 4px 24px rgba(5,150,105,.35);
+    }
+    .site-header.scrolled .brand { color: #fff; }
+    .site-header.scrolled .brand span { color: #fff; }
+    .site-header.scrolled .brand-logo-default { display: none; }
+    .site-header.scrolled .brand-logo-light { display: block; }
+    .site-header:not(.scrolled) .brand-logo-light { display: none; }
+    .site-header.scrolled .brand-logo-img { background: transparent; padding: 0; box-shadow: none; }
+    .site-header.scrolled .header-nav a { color: rgba(255,255,255,.88); }
+    .site-header.scrolled .header-nav a:hover,
+    .site-header.scrolled .header-nav a.active { color: #fff; background: rgba(255,255,255,.14); }
+    .site-header.scrolled .nav-toggle { color: #fff; }
+    .header-inner { display: flex; align-items: center; gap: 24px; height: 70px; }
+    .brand { display: flex; align-items: center; flex-shrink: 0; line-height: 0; }
+    .brand-logo-img { height: 38px; width: auto; max-width: 200px; display: block; object-fit: contain; }
+    .brand span { color: var(--green-dark); }
+    .header-nav { display: flex; gap: 4px; margin-left: 14px; }
+    .header-nav a { padding: 8px 14px; border-radius: 10px; font-size: .9rem; font-weight: 500; color: var(--text-3); transition: .18s; }
+    .header-nav a:hover, .header-nav a.active { color: var(--text); background: var(--bg-muted); }
+    .header-nav a.active { color: var(--green-dark); background: var(--green-soft); font-weight: 600; }
+    .header-actions { margin-left: auto; display: flex; gap: 10px; }
+    .nav-toggle { display: none; background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+
+    .btn { display: inline-flex; align-items: center; gap: 8px; font-family: inherit; font-weight: 600; font-size: .9rem; padding: 10px 20px; border-radius: 11px; border: 1.5px solid transparent; transition: .2s; }
+    .btn-ghost { color: var(--text-2); }
+    .btn-ghost:hover { background: var(--bg-muted); }
+    .btn-outline { color: var(--green-dark); border-color: var(--line); background: #fff; }
+    .btn-outline:hover { border-color: var(--green); background: var(--green-soft); }
+    .btn-primary { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; box-shadow: var(--shadow-green); }
+    .btn-primary:hover { transform: translateY(-2px); color: #fff; }
+    .btn-lg { padding: 14px 28px; font-size: 1rem; border-radius: 13px; }
+    .btn-sm { padding: 9px 16px; font-size: .85rem; border-radius: 10px; }
+
+    .page-hero {
+      padding: 64px 0 48px;
+      background: radial-gradient(800px 420px at 70% -20%, rgba(16,185,129,.10), transparent 60%),
+                  radial-gradient(600px 400px at 0% 20%, rgba(99,102,241,.06), transparent 55%);
+    }
+    .page-hero h1 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 900; letter-spacing: -1px; margin-bottom: 14px; }
+    .page-hero h1 span { color: var(--green-dark); }
+    .page-hero p { font-size: 1.08rem; color: var(--text-3); max-width: 620px; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-4); margin-bottom: 18px; }
+    .breadcrumb a:hover { color: var(--green-dark); }
+
+    .cap-section { padding: 48px 0 80px; }
+    .cap-group { margin-bottom: 56px; }
+    .cap-group:last-child { margin-bottom: 0; }
+    .cap-group-head { margin-bottom: 28px; }
+    .cap-group-head h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; margin-bottom: 6px; }
+    .cap-group-head p { font-size: .95rem; color: var(--text-3); }
+
+    .cap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .cap-card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; transition: all .25s; display: flex; flex-direction: column;
+    }
+    .cap-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: transparent; }
+    .cap-img { background: linear-gradient(160deg, #f0fdf9, #eef2ff); padding: 18px; border-bottom: 1px solid var(--line); }
+    .cap-img img { width: 100%; height: 160px; object-fit: contain; display: block; }
+    .cap-body { padding: 24px 26px 26px; flex: 1; display: flex; flex-direction: column; }
+    .cap-top { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+    .cap-icon { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+    .cap-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -.3px; }
+    .cap-cat { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-4); margin-top: 2px; }
+    .cap-desc { font-size: .94rem; color: var(--text-3); margin-bottom: 20px; flex: 1; }
+    .cap-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .site-footer { background: #0f172a; color: #94a3b8; padding: 40px 0 24px; margin-top: 20px; }
+    .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: .85rem; }
+    .footer-inner a { color: var(--green); }
+
+    .reveal { opacity: 0; transform: translateY(20px); transition: .6s; }
+    .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 820px) {
+      .cap-grid { grid-template-columns: 1fr; }
+      .header-nav { display: none; }
+      .header-nav.open { display: flex; flex-direction: column; position: absolute; top: 70px; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); padding: 16px 24px; }
+      .nav-toggle { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    {% include "web/includes/brand_logo.html" %}
+    <nav class="header-nav" id="headerNav">
+      <a href="/">Bosh sahifa</a>
+      <a href="/imkoniyatlar/" class="active">Imkoniyatlar</a>
+      <a href="/biz-haqimizda/">Biz haqimizda</a>
+      <a href="/aloqa/">Aloqa</a>
+    </nav>
+    <div class="header-actions">
+      <button class="nav-toggle" id="navToggle" aria-label="Menyu"><i class="bi bi-list"></i></button>
+    </div>
+  </div>
+</header>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="breadcrumb"><a href="/">Bosh sahifa</a> <i class="bi bi-chevron-right"></i> <span>Imkoniyatlar</span></div>
+    <h1>Platforma <span>imkoniyatlari</span></h1>
+    <p>UzbekMorph o'zbek tili matnlarini tahlil qilish uchun keng vositalar to'plamini taqdim etadi. Har bir imkoniyatni alohida sinab ko'ring.</p>
+  </div>
+</section>
+
+<section class="cap-section">
+  <div class="container">
+
+    {% regroup capabilities by category as grouped %}
+    {% for group in grouped %}
+    <div class="cap-group reveal">
+      <div class="cap-group-head">
+        <h2>{{ group.grouper }}</h2>
+        <p>{{ group.list|length }} ta imkoniyat</p>
+      </div>
+      <div class="cap-grid">
+        {% for cap in group.list %}
+        <article class="cap-card">
+          <div class="cap-img">
+            <img src="{% static 'image/' %}{{ cap.image }}" alt="{{ cap.title }}" loading="lazy" />
+          </div>
+          <div class="cap-body">
+            <div class="cap-top">
+              <div class="cap-icon" style="background:{{ cap.icon_bg }};color:{{ cap.icon_color }}"><i class="bi {{ cap.icon }}"></i></div>
+              <div>
+                <div class="cap-title">{{ cap.title }}</div>
+                <div class="cap-cat">{{ cap.category }}</div>
+              </div>
+            </div>
+            <p class="cap-desc">{{ cap.desc }}</p>
+            <div class="cap-actions">
+              <a href="/imkoniyatlar/{{ cap.slug }}/" class="btn btn-primary btn-sm"><i class="bi bi-play-circle"></i> Sinab ko'rish</a>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container footer-grid-simple">
+    <span>© 2026 <a href="/">UzbekMorph</a> — O'zbek tili matn tahlil platformasi</span>
+    <div class="footer-links">
+      <a href="/">Bosh sahifa</a>
+      <a href="/biz-haqimizda/">Biz haqimizda</a>
+      <a href="/aloqa/">Aloqa</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const syncHeaderScroll = () => document.getElementById('siteHeader').classList.toggle('scrolled', window.scrollY > 8);
+  syncHeaderScroll();
+  window.addEventListener('scroll', syncHeaderScroll, { passive: true });
+  document.getElementById('navToggle').addEventListener('click', () => document.getElementById('headerNav').classList.toggle('open'));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

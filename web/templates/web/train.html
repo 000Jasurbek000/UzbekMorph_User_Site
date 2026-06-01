@@ -1,0 +1,540 @@
+{% extends "web/base.html" %}
+{% block title %}Modelni o'rgatish{% endblock %}
+{% block nav_train %}active{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+
+    <div class="mb-5">
+      <a href="/" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none" style="color:#64748b;font-size:.85rem;">
+        <i class="bi bi-chevron-left"></i> Bosh sahifaga
+      </a>
+      <div class="section-tag"><i class="bi bi-mortarboard me-1"></i>O'rgatish</div>
+      <h1 class="fw-700 mb-1" style="font-size:2rem;color:#f1f5f9;">Modelni o'rgatish</h1>
+      <p style="color:#64748b;">Yangi dataset yoki parametrlar bilan Tensor FSM modelini qayta o'rgating</p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-7">
+
+        <!-- Form -->
+        <div class="card-dark p-4 mb-4">
+          <h6 class="fw-600 mb-4" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">O'rgatish sozlamalari</h6>
+
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Dataset fayli <span style="color:#f87171;">*</span></label>
+            <div class="d-flex gap-2">
+              <input id="trainDataPath" type="text" class="input-dark form-control flex-1" value="{{ data_path }}" placeholder="data/admin_all_final.csv" />
+              <button class="btn-upload" onclick="triggerUpload('datasetFileInput')" title="CSV fayl yuklash">
+                <i class="bi bi-upload"></i>
+              </button>
+            </div>
+            <input id="datasetFileInput" type="file" accept=".csv" class="d-none" onchange="uploadDataset(this)" />
+            <div id="datasetUploadInfo" class="upload-info d-none"></div>
+            <div id="datasetConflictBox" class="card-dark p-3 mt-3 d-none" style="border:1px solid rgba(245,158,11,.25);border-top:3px solid #f59e0b;">
+              <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                <div>
+                  <div class="fw-700" style="color:#f8fafc;">Datasetda ziddiyat topildi</div>
+                  <div id="datasetConflictSummary" style="font-size:.78rem;color:#94a3b8;"></div>
+                </div>
+                <span style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fcd34d;font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;">ADMIN</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-danger" onclick="resolveDatasetConflicts('remove_conflicts')">
+                  <i class="bi bi-trash3 me-1"></i>Ziddiyatlilarni o'chirish
+                </button>
+                <button class="btn btn-sm btn-outline-warning" onclick="resolveDatasetConflicts('majority_vote')">
+                  <i class="bi bi-magic me-1"></i>Ko'p uchragan variant
+                </button>
+                <button class="btn btn-sm btn-outline-brand" onclick="resolveDatasetConflicts('reference_first')">
+                  <i class="bi bi-arrow-repeat me-1"></i>Oldingi datasetga moslash
+                </button>
+              </div>
+              <div id="datasetConflictPreview" class="d-flex flex-column gap-2"></div>
+            </div>
+            <div style="font-size:.72rem;color:#475569;margin-top:4px;">CSV formatida bo'lishi kerak (word, segments ustunlari bilan)</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Model saqlash / yuklash yo'li <span style="color:#f87171;">*</span></label>
+            <div class="d-flex gap-2">
+              <input id="trainModelPath" type="text" class="input-dark form-control flex-1" value="{{ model_path }}" placeholder="model/model_admin_v2.json" />
+              <button class="btn-upload" onclick="triggerUpload('modelFileInput')" title="JSON model yuklash">
+                <i class="bi bi-upload"></i>
+              </button>
+              <button class="btn-load-model" onclick="doLoadModel()" title="Modelni xotiraga yuklash">
+                <i class="bi bi-box-arrow-in-down"></i>
+              </button>
+            </div>
+            <input id="modelFileInput" type="file" accept=".json" class="d-none" onchange="uploadModel(this)" />
+            <div id="modelUploadInfo" class="upload-info d-none"></div>
+            <div style="font-size:.72rem;color:#475569;margin-top:4px;">JSON formatida saqlanadi — yuklash uchun <i class="bi bi-box-arrow-in-down"></i> tugmasini bosing</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Alpha — Laplace silliqlash</label>
+            <div class="d-flex align-items-center gap-3">
+              <input id="trainAlpha" type="range" min="0.01" max="1" step="0.01" value="0.1"
+                style="flex:1;accent-color:var(--brand-primary);" oninput="updateAlpha(this.value)" />
+              <div class="card-dark-inner px-3 py-1" style="min-width:60px;text-align:center;">
+                <span id="alphaVal" style="font-family:'JetBrains Mono',monospace;color:var(--brand-primary);font-weight:700;">0.1</span>
+              </div>
+            </div>
+            <div style="font-size:.72rem;color:#475569;margin-top:4px;">Kichikroq = aniqroq (0.01), kattaroq = umumlashtirilganroq (1.0). Tavsiya: 0.1</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label mb-2" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">O'rgatish rejimi</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="train-mode-option active" id="modeReplaceOption">
+                <input type="radio" name="trainMode" value="replace" checked onchange="updateTrainMode()" />
+                <div>
+                  <div class="fw-600" style="color:#f8fafc;font-size:.86rem;">Replace train</div>
+                  <div style="font-size:.74rem;color:#94a3b8;">Faqat hozirgi dataset bilan noldan qayta o'rgatadi</div>
+                </div>
+              </label>
+              <label class="train-mode-option" id="modeMergeOption">
+                <input type="radio" name="trainMode" value="merge" onchange="updateTrainMode()" />
+                <div>
+                  <div class="fw-600" style="color:#f8fafc;font-size:.86rem;">Merge + train</div>
+                  <div style="font-size:.74rem;color:#94a3b8;">Faol dataset + yangi datasetni birlashtirib keyin o'rgatadi</div>
+                </div>
+              </label>
+            </div>
+            <div id="trainModeHint" style="font-size:.72rem;color:#475569;margin-top:6px;">Tavsiya: odatda kichik yangilanishlar uchun merge.</div>
+          </div>
+
+          <button id="trainBtn" class="btn-brand btn w-100 py-2 fs-6" onclick="doTrain()">
+            <i class="bi bi-play-fill me-2"></i>O'rgatishni boshlash
+          </button>
+        </div>
+
+        <!-- Loading -->
+        <div id="trainLoading" class="d-none card-dark p-4 text-center mb-4">
+          <div class="spinner-border spinner-brand mb-3" style="width:2.5rem;height:2.5rem;"></div>
+          <div class="fw-600 mb-1" style="color:#e2e8f0;">O'rgatilmoqda...</div>
+          <div style="font-size:.85rem;color:#475569;">Dataset o'qilmoqda va model yaratilmoqda. Bir necha daqiqa ketishi mumkin.</div>
+          <div class="mt-3 d-flex justify-content-center gap-2">
+            <span class="train-dot"></span><span class="train-dot"></span><span class="train-dot"></span>
+          </div>
+        </div>
+
+        <!-- Success -->
+        <div id="trainSuccess" class="d-none card-dark p-4 mb-4" style="border-top:3px solid var(--brand-primary);">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:44px;height:44px;background:rgba(16,185,129,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">✅</div>
+            <div>
+              <div class="fw-700" style="color:#f1f5f9;">Model muvaffaqiyatli o'rgatildi!</div>
+              <div style="font-size:.82rem;color:#64748b;">Model faollashtirilib, ishlatishga tayyor</div>
+            </div>
+          </div>
+          <div id="trainSuccessText" style="font-size:.9rem;color:#6ee7b7;font-family:'JetBrains Mono',monospace;"></div>
+          <div class="mt-3 d-flex gap-2">
+            <a href="/analyze/" class="btn-brand btn px-3 py-2 fs-6">
+              <i class="bi bi-search me-1"></i>Tahlilni sinab ko'ring
+            </a>
+            <a href="/evaluate/" class="btn btn-outline-brand px-3 py-2">
+              <i class="bi bi-bar-chart-line me-1"></i>Baholash
+            </a>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div id="trainError" class="d-none alert-dark-danger p-4 mb-4">
+          <i class="bi bi-exclamation-triangle me-2"></i><span id="trainErrorText"></span>
+        </div>
+
+        <!-- Info block -->
+        <div class="card-dark p-4">
+          <h6 class="fw-600 mb-3" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">O'rgatish haqida</h6>
+          <div class="d-flex flex-column gap-3">
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(16,185,129,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-database" style="color:var(--brand-primary);font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">Dataset formati</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">CSV fayl — <code style="color:var(--brand-primary);">word</code> va <code style="color:var(--brand-primary);">segments</code> ustunlari majburiy. <code>tags</code>, <code>subtypes</code>, <code>codes</code> ixtiyoriy.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(99,102,241,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-cpu" style="color:#818cf8;font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">Tensor FSM algoritmi</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">Harfma-harf ehtimollik matritsasi T[q,a,q'] = P(q'|q,a) hisoblanadi. Laplace smoothing bilan.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(245,158,11,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-clock" style="color:#f59e0b;font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">O'rgatish vaqti</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">11,595 ta misol uchun taxminan 1-3 daqiqa. Dataset hajmiga qarab farq qiladi.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+.train-dot {
+  width:8px; height:8px; border-radius:50%; background:var(--brand-primary);
+  display:inline-block; animation:bounce 1.2s infinite;
+}
+.train-dot:nth-child(2) { animation-delay:.2s; }
+.train-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes bounce { 0%,80%,100% { transform:scale(.8);opacity:.5; } 40% { transform:scale(1.2);opacity:1; } }
+
+.btn-upload {
+  background: rgba(16,185,129,.12);
+  border: 1.5px solid rgba(16,185,129,.3);
+  color: var(--brand-primary);
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-upload:hover { background: rgba(16,185,129,.22); }
+
+.btn-load-model {
+  background: rgba(99,102,241,.12);
+  border: 1.5px solid rgba(99,102,241,.3);
+  color: #818cf8;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-load-model:hover { background: rgba(99,102,241,.22); }
+
+.upload-info {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: .78rem;
+  font-weight: 500;
+}
+.upload-info.success {
+  background: rgba(16,185,129,.1);
+  border: 1px solid rgba(16,185,129,.25);
+  color: #6ee7b7;
+}
+.upload-info.error {
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.25);
+  color: #fca5a5;
+}
+.upload-info.loading {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  color: #94a3b8;
+}
+.upload-info.warning {
+  background: rgba(245,158,11,.1);
+  border: 1px solid rgba(245,158,11,.25);
+  color: #fcd34d;
+}
+
+.train-mode-option {
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid rgba(148,163,184,.16);
+  background:rgba(255,255,255,.03);
+  cursor:pointer;
+  transition:all .2s;
+}
+.train-mode-option input {
+  margin-top:4px;
+  accent-color:var(--brand-primary);
+}
+.train-mode-option.active {
+  border-color:rgba(99,102,241,.45);
+  background:rgba(99,102,241,.09);
+  box-shadow:0 0 0 1px rgba(99,102,241,.12) inset;
+}
+</style>
+
+<script>
+let pendingDatasetSession = null;
+
+function updateAlpha(v) {
+  document.getElementById('alphaVal').textContent = parseFloat(v).toFixed(2);
+}
+
+function csrfToken() {
+  return document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1]||'';
+}
+
+function triggerUpload(inputId) {
+  document.getElementById(inputId).click();
+}
+
+function selectedTrainMode() {
+  return document.querySelector('input[name="trainMode"]:checked')?.value || 'replace';
+}
+
+function updateTrainMode() {
+  const mode = selectedTrainMode();
+  document.getElementById('modeReplaceOption').classList.toggle('active', mode === 'replace');
+  document.getElementById('modeMergeOption').classList.toggle('active', mode === 'merge');
+  document.getElementById('trainModeHint').textContent = mode === 'merge'
+    ? "Faol dataset bilan yangi datasetni birlashtiradi, exact duplicate qatorlarni tashlab yuboradi."
+    : "Faqat kiritilgan dataset bilan noldan qayta o'rgatadi.";
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+function hideConflictBox() {
+  document.getElementById('datasetConflictBox').classList.add('d-none');
+  document.getElementById('datasetConflictSummary').textContent = '';
+  document.getElementById('datasetConflictPreview').innerHTML = '';
+  pendingDatasetSession = null;
+}
+
+function renderConflictBox(conflicts) {
+  const box = document.getElementById('datasetConflictBox');
+  const summary = document.getElementById('datasetConflictSummary');
+  const preview = document.getElementById('datasetConflictPreview');
+  summary.textContent = `${conflicts.count.toLocaleString()} ta so'zda ziddiyat topildi, ${conflicts.rows.toLocaleString()} ta qator ta'sirlangan.`;
+  preview.innerHTML = conflicts.preview.map(item => `
+    <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;">
+      <div class="d-flex justify-content-between gap-3 align-items-start mb-2">
+        <div style="font-family:'JetBrains Mono',monospace;color:#f8fafc;font-size:.82rem;">${item.word}</div>
+        <div style="font-size:.72rem;color:#94a3b8;">tavsiya: ${item.recommended_mode === 'reference_first' ? 'oldingi dataset' : 'ko\'p uchragan'}</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${item.variants.map(variant => `
+          <span style="background:${variant.is_recommended ? 'rgba(16,185,129,.12)' : 'rgba(148,163,184,.08)'};border:1px solid ${variant.is_recommended ? 'rgba(16,185,129,.35)' : 'rgba(148,163,184,.18)'};color:${variant.is_recommended ? '#6ee7b7' : '#cbd5e1'};padding:6px 8px;border-radius:999px;font-size:.73rem;">
+            ${variant.segments} · ${variant.count}x${variant.is_reference ? ' · ref' : ''}
+          </span>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+  box.classList.remove('d-none');
+}
+
+async function uploadDataset(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const infoEl = document.getElementById('datasetUploadInfo');
+  hideConflictBox();
+  infoEl.className = 'upload-info loading';
+  infoEl.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Yuklanmoqda...';
+  infoEl.classList.remove('d-none');
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const resp = await fetch('/api/upload/dataset/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken() },
+      body: formData,
+    });
+    const data = await resp.json();
+    if (data.error) {
+      infoEl.className = 'upload-info error';
+      infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + data.error;
+    } else if (data.needs_resolution) {
+      pendingDatasetSession = data.session_id;
+      infoEl.className = 'upload-info warning';
+      infoEl.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>Dataset yuklandi, lekin ziddiyatlar topildi. Pastdagi usullardan birini tanlang.';
+      renderConflictBox(data.conflicts);
+    } else {
+      document.getElementById('trainDataPath').value = data.path;
+      infoEl.className = 'upload-info success';
+      if (data.cleaned && data.stats) {
+        const s = data.stats;
+        infoEl.innerHTML =
+          '<i class="bi bi-magic me-1"></i><strong>Admin CSV avtomatik tozalandi:</strong> ' +
+          `${s.total.toLocaleString()} qator → ` +
+          `<span style="color:#fca5a5;">−${s.deleted} DELETE</span>, ` +
+          (s.empty_word ? `<span style="color:#fcd34d;">−${s.empty_word} bo'sh</span>, ` : '') +
+          `<span style="color:#6ee7b7;">${s.kept.toLocaleString()} qator saqlandi</span> · ` +
+          `<code style="color:#94a3b8;">${data.name}</code>`;
+      } else {
+        infoEl.innerHTML = '<i class="bi bi-check-circle me-1"></i>' + data.name + ' — ' + formatSize(data.size) + ' yuklandi';
+      }
+    }
+  } catch(e) {
+    infoEl.className = 'upload-info error';
+    infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>Tarmoq xatosi: ' + e.message;
+  }
+  input.value = '';
+}
+
+async function resolveDatasetConflicts(mode) {
+  if (!pendingDatasetSession) return;
+  const infoEl = document.getElementById('datasetUploadInfo');
+  infoEl.className = 'upload-info loading';
+  infoEl.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Ziddiyatlar hal qilinmoqda...';
+
+  try {
+    const resp = await fetch('/api/upload/dataset/resolve/', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':csrfToken()},
+      body: JSON.stringify({session_id: pendingDatasetSession, mode}),
+    });
+    const data = await resp.json();
+    if (data.error) {
+      infoEl.className = 'upload-info error';
+      infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + data.error;
+      return;
+    }
+
+    document.getElementById('trainDataPath').value = data.path;
+    hideConflictBox();
+    let note = '';
+    if (mode === 'remove_conflicts') note = `${data.resolution.removed_rows} qator o'chirildi`;
+    if (mode === 'majority_vote') note = `${data.resolution.removed_rows} qator chiqarildi, eng ko'p variant saqlandi`;
+    if (mode === 'reference_first') note = `${data.resolution.resolved_by_reference} ta so'z oldingi dataset bo'yicha tanlandi`;
+    infoEl.className = 'upload-info success';
+    infoEl.innerHTML = `<i class="bi bi-check-circle me-1"></i>${data.name} tayyorlandi — ${note}`;
+  } catch(e) {
+    infoEl.className = 'upload-info error';
+    infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>Tarmoq xatosi: ' + e.message;
+  }
+}
+
+async function uploadModel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const infoEl = document.getElementById('modelUploadInfo');
+  infoEl.className = 'upload-info loading';
+  infoEl.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Yuklanmoqda...';
+  infoEl.classList.remove('d-none');
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    const resp = await fetch('/api/upload/model/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken() },
+      body: formData,
+    });
+    const data = await resp.json();
+    if (data.error) {
+      infoEl.className = 'upload-info error';
+      infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + data.error;
+    } else {
+      document.getElementById('trainModelPath').value = data.path;
+      infoEl.className = 'upload-info success';
+      infoEl.innerHTML = '<i class="bi bi-check-circle me-1"></i>' + data.name + ' — ' + formatSize(data.size) + ' yuklandi';
+    }
+  } catch(e) {
+    infoEl.className = 'upload-info error';
+    infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>Tarmoq xatosi: ' + e.message;
+  }
+  input.value = '';
+}
+
+async function doLoadModel() {
+  const modelPath = document.getElementById('trainModelPath').value.trim();
+  if (!modelPath) { alert("Model yo'lini kiriting!"); return; }
+  const infoEl = document.getElementById('modelUploadInfo');
+  infoEl.className = 'upload-info loading';
+  infoEl.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Model yuklanmoqda...';
+  infoEl.classList.remove('d-none');
+
+  try {
+    const resp = await fetch('/api/load-model/', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':csrfToken()},
+      body: JSON.stringify({model_path: modelPath}),
+    });
+    const data = await resp.json();
+    if (data.error) {
+      infoEl.className = 'upload-info error';
+      infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>' + data.error;
+    } else {
+      infoEl.className = 'upload-info success';
+      infoEl.innerHTML = '<i class="bi bi-check-circle me-1"></i>Model muvaffaqiyatli xotiraga yuklandi!';
+      const ms = document.getElementById('modelStatus');
+      if (ms) { ms.classList.remove('offline'); document.getElementById('modelStatusText').textContent = 'Model faol'; }
+    }
+  } catch(e) {
+    infoEl.className = 'upload-info error';
+    infoEl.innerHTML = '<i class="bi bi-x-circle me-1"></i>Tarmoq xatosi: ' + e.message;
+  }
+}
+
+async function doTrain() {
+  const dataPath  = document.getElementById('trainDataPath').value.trim();
+  const modelPath = document.getElementById('trainModelPath').value.trim();
+  const alpha     = parseFloat(document.getElementById('trainAlpha').value) || 0.1;
+  const trainMode = selectedTrainMode();
+
+  if (pendingDatasetSession) {
+    document.getElementById('trainErrorText').textContent = "Avval datasetdagi ziddiyatlarni hal qiling.";
+    document.getElementById('trainError').classList.remove('d-none');
+    return;
+  }
+
+  document.getElementById('trainSuccess').classList.add('d-none');
+  document.getElementById('trainError').classList.add('d-none');
+  document.getElementById('trainLoading').classList.remove('d-none');
+  document.getElementById('trainBtn').disabled = true;
+
+  try {
+    const resp = await fetch('/api/train/', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRFToken':csrfToken()},
+      body:JSON.stringify({data_path:dataPath, model_path:modelPath, alpha, train_mode: trainMode}),
+    });
+    const data = await resp.json();
+    document.getElementById('trainLoading').classList.add('d-none');
+    document.getElementById('trainBtn').disabled = false;
+
+    if (data.error) {
+      document.getElementById('trainErrorText').textContent = data.error;
+      document.getElementById('trainError').classList.remove('d-none');
+      return;
+    }
+
+    const mergeNote = data.train_mode === 'merge' && data.merge_stats
+      ? ` · merge: ${data.merge_stats.base_rows}+${data.merge_stats.extra_rows} → ${data.merge_stats.merged_rows} (${data.merge_stats.duplicate_rows} duplicate olib tashlandi)`
+      : '';
+    document.getElementById('trainDataPath').value = data.data_path || dataPath;
+    document.getElementById('trainSuccessText').textContent =
+      `${data.sample_count.toLocaleString()} ta misol → ${data.model_path}` +
+      ` · dataset: ${data.data_path || dataPath}` +
+      mergeNote +
+      (data.fallback_rows ? ` · fallback: ${data.fallback_rows} ta qator (${data.fallback_log_path})` : '');
+    document.getElementById('trainSuccess').classList.remove('d-none');
+
+    const ms = document.getElementById('modelStatus');
+    if (ms) { ms.classList.remove('offline'); document.getElementById('modelStatusText').textContent = 'Model faol'; }
+  } catch(e) {
+    document.getElementById('trainLoading').classList.add('d-none');
+    document.getElementById('trainBtn').disabled = false;
+    document.getElementById('trainErrorText').textContent = 'Tarmoq xatosi: ' + e.message;
+    document.getElementById('trainError').classList.remove('d-none');
+  }
+}
+
+updateTrainMode();
+</script>
+{% endblock %}

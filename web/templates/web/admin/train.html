@@ -1,0 +1,195 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block title %}Modelni o'rgatish{% endblock %}
+{% block nav_train %}active{% endblock %}{% block topbar_title %}Modelni o'rgatish{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+
+    <div class="mb-5">
+      <a href="/admin/dashboard/" class="d-inline-flex align-items-center gap-2 mb-3 text-decoration-none" style="color:#64748b;font-size:.85rem;"><i class="bi bi-chevron-left"></i> Dashboard
+      </a>
+      <div class="section-tag"><i class="bi bi-mortarboard me-1"></i>O'rgatish</div>
+      <h1 class="fw-700 mb-1" style="font-size:2rem;color:#0f172a;">Modelni o'rgatish</h1>
+      <p style="color:#64748b;">Yangi dataset yoki parametrlar bilan Tensor FSM modelini qayta o'rgating</p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-7">
+
+        <!-- Form -->
+        <div class="card-dark p-4 mb-4">
+          <h6 class="fw-600 mb-4" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">O'rgatish sozlamalari</h6>
+
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Dataset fayli <span style="color:#f87171;">*</span></label>
+            <div class="d-flex gap-2">
+              <input id="trainDataPath" type="text" class="input-dark form-control flex-1" value="{{ data_path }}" placeholder="data/admin_all_final.csv" />
+              <button class="btn-upload" onclick="triggerUpload('datasetFileInput')" title="CSV fayl yuklash">
+                <i class="bi bi-upload"></i>
+              </button>
+            </div>
+            <input id="datasetFileInput" type="file" accept=".csv" class="d-none" onchange="uploadDataset(this)" />
+            <div id="datasetUploadInfo" class="upload-info d-none"></div>
+            <div id="datasetConflictBox" class="card-dark p-3 mt-3 d-none" style="border:1px solid rgba(245,158,11,.25);border-top:3px solid #f59e0b;">
+              <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                <div>
+                  <div class="fw-700" style="color:#f8fafc;">Datasetda ziddiyat topildi</div>
+                  <div id="datasetConflictSummary" style="font-size:.78rem;color:#94a3b8;"></div>
+                </div>
+                <span style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fcd34d;font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;">ADMIN</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button class="btn btn-sm btn-outline-danger" onclick="resolveDatasetConflicts('remove_conflicts')">
+                  <i class="bi bi-trash3 me-1"></i>Ziddiyatlilarni o'chirish
+                </button>
+                <button class="btn btn-sm btn-outline-warning" onclick="resolveDatasetConflicts('majority_vote')">
+                  <i class="bi bi-magic me-1"></i>Ko'p uchragan variant
+                </button>
+                <button class="btn btn-sm btn-outline-brand" onclick="resolveDatasetConflicts('reference_first')">
+                  <i class="bi bi-arrow-repeat me-1"></i>Oldingi datasetga moslash
+                </button>
+              </div>
+              <div id="datasetConflictPreview" class="d-flex flex-column gap-2"></div>
+            </div>
+            <div style="font-size:.72rem;color:#64748b;margin-top:4px;">CSV formatida bo'lishi kerak (word, segments ustunlari bilan)</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Model saqlash / yuklash yo'li <span style="color:#f87171;">*</span></label>
+            <div class="d-flex gap-2">
+              <input id="trainModelPath" type="text" class="input-dark form-control flex-1" value="{{ model_path }}" placeholder="model/model_admin_v2.json" />
+              <button class="btn-upload" onclick="triggerUpload('modelFileInput')" title="JSON model yuklash">
+                <i class="bi bi-upload"></i>
+              </button>
+              <button class="btn-load-model" onclick="doLoadModel()" title="Modelni xotiraga yuklash">
+                <i class="bi bi-box-arrow-in-down"></i>
+              </button>
+            </div>
+            <input id="modelFileInput" type="file" accept=".json" class="d-none" onchange="uploadModel(this)" />
+            <div id="modelUploadInfo" class="upload-info d-none"></div>
+            <div style="font-size:.72rem;color:#64748b;margin-top:4px;">JSON formatida saqlanadi — yuklash uchun <i class="bi bi-box-arrow-in-down"></i> tugmasini bosing</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label mb-1" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">Alpha — Laplace silliqlash</label>
+            <div class="d-flex align-items-center gap-3">
+              <input id="trainAlpha" type="range" min="0.01" max="1" step="0.01" value="0.1"
+                style="flex:1;accent-color:var(--brand-primary);" oninput="updateAlpha(this.value)" />
+              <div class="card-dark-inner px-3 py-1" style="min-width:60px;text-align:center;">
+                <span id="alphaVal" style="font-family:'JetBrains Mono',monospace;color:var(--brand-primary);font-weight:700;">0.1</span>
+              </div>
+            </div>
+            <div style="font-size:.72rem;color:#64748b;margin-top:4px;">Kichikroq = aniqroq (0.01), kattaroq = umumlashtirilganroq (1.0). Tavsiya: 0.1</div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label mb-2" style="font-size:.85rem;color:#e2e8f0;font-weight:500;">O'rgatish rejimi</label>
+            <div class="d-flex flex-column gap-2">
+              <label class="train-mode-option active" id="modeReplaceOption">
+                <input type="radio" name="trainMode" value="replace" checked onchange="updateTrainMode()" />
+                <div>
+                  <div class="fw-600" style="color:#f8fafc;font-size:.86rem;">Replace train</div>
+                  <div style="font-size:.74rem;color:#94a3b8;">Faqat hozirgi dataset bilan noldan qayta o'rgatadi</div>
+                </div>
+              </label>
+              <label class="train-mode-option" id="modeMergeOption">
+                <input type="radio" name="trainMode" value="merge" onchange="updateTrainMode()" />
+                <div>
+                  <div class="fw-600" style="color:#f8fafc;font-size:.86rem;">Merge + train</div>
+                  <div style="font-size:.74rem;color:#94a3b8;">Faol dataset + yangi datasetni birlashtirib keyin o'rgatadi</div>
+                </div>
+              </label>
+            </div>
+            <div id="trainModeHint" style="font-size:.72rem;color:#64748b;margin-top:6px;">Tavsiya: odatda kichik yangilanishlar uchun merge.</div>
+          </div>
+
+          <button id="trainBtn" class="btn-brand btn w-100 py-2 fs-6" onclick="doTrain()">
+            <i class="bi bi-play-fill me-2"></i>O'rgatishni boshlash
+          </button>
+        </div>
+
+        <!-- Loading -->
+        <div id="trainLoading" class="d-none card-dark p-4 text-center mb-4">
+          <div class="spinner-border spinner-brand mb-3" style="width:2.5rem;height:2.5rem;"></div>
+          <div class="fw-600 mb-1" style="color:#e2e8f0;">O'rgatilmoqda...</div>
+          <div style="font-size:.85rem;color:#64748b;">Dataset o'qilmoqda va model yaratilmoqda. Bir necha daqiqa ketishi mumkin.</div>
+          <div class="mt-3 d-flex justify-content-center gap-2">
+            <span class="train-dot"></span><span class="train-dot"></span><span class="train-dot"></span>
+          </div>
+        </div>
+
+        <!-- Success -->
+        <div id="trainSuccess" class="d-none card-dark p-4 mb-4" style="border-top:3px solid var(--brand-primary);">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div style="width:44px;height:44px;background:rgba(16,185,129,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;">✅</div>
+            <div>
+              <div class="fw-700" style="color:#0f172a;">Model muvaffaqiyatli o'rgatildi!</div>
+              <div style="font-size:.82rem;color:#64748b;">Model faollashtirilib, ishlatishga tayyor</div>
+            </div>
+          </div>
+          <div id="trainSuccessText" style="font-size:.9rem;color:#6ee7b7;font-family:'JetBrains Mono',monospace;"></div>
+          <div class="mt-3 d-flex gap-2">
+            <a href="/analyze/" class="btn-brand btn px-3 py-2 fs-6">
+              <i class="bi bi-search me-1"></i>Tahlilni sinab ko'ring
+            </a>
+            <a href="/evaluate/" class="btn btn-outline-brand px-3 py-2">
+              <i class="bi bi-bar-chart-line me-1"></i>Baholash
+            </a>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div id="trainError" class="d-none alert-dark-danger p-4 mb-4">
+          <i class="bi bi-exclamation-triangle me-2"></i><span id="trainErrorText"></span>
+        </div>
+
+        <!-- Info block -->
+        <div class="card-dark p-4">
+          <h6 class="fw-600 mb-3" style="color:#94a3b8;text-transform:uppercase;font-size:.75rem;letter-spacing:.08em;">O'rgatish haqida</h6>
+          <div class="d-flex flex-column gap-3">
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(16,185,129,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-database" style="color:var(--brand-primary);font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">Dataset formati</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">CSV fayl — <code style="color:var(--brand-primary);">word</code> va <code style="color:var(--brand-primary);">segments</code> ustunlari majburiy. <code>tags</code>, <code>subtypes</code>, <code>codes</code> ixtiyoriy.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(99,102,241,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-cpu" style="color:#818cf8;font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">Tensor FSM algoritmi</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">Harfma-harf ehtimollik matritsasi T[q,a,q'] = P(q'|q,a) hisoblanadi. Laplace smoothing bilan.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-3">
+              <div style="width:32px;height:32px;background:rgba(245,158,11,.1);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-clock" style="color:#f59e0b;font-size:.9rem;"></i>
+              </div>
+              <div>
+                <div class="fw-600 mb-1" style="color:#e2e8f0;font-size:.88rem;">O'rgatish vaqti</div>
+                <div style="font-size:.8rem;color:#64748b;line-height:1.6;">11,595 ta misol uchun taxminan 1-3 daqiqa. Dataset hajmiga qarab farq qiladi.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/admin/train.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/train.js' %}"></script>
+{% endblock %}
+

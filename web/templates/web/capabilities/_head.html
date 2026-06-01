@@ -1,0 +1,16 @@
+{% load static %}
+<div class="breadcrumb">
+  <a href="/">Bosh sahifa</a> <i class="bi bi-chevron-right"></i>
+  <a href="/imkoniyatlar/">Imkoniyatlar</a> <i class="bi bi-chevron-right"></i>
+  <span>{{ capability.title }}</span>
+</div>
+<div class="tool-head">
+  <div>
+    <div class="tool-tag"><i class="bi {{ capability.icon }}"></i> {{ capability.category }}</div>
+    <h1>{{ capability.title }}</h1>
+    <p>{{ capability.desc }}</p>
+  </div>
+  <div class="tool-head-img">
+    <img src="{% static 'image/' %}{{ capability.image }}" alt="{{ capability.title }}" loading="lazy" />
+  </div>
+</div>

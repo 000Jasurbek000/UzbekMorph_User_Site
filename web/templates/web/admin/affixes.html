@@ -1,0 +1,83 @@
+{% extends "web/admin/base.html" %}
+{% load static %}
+{% block title %}Affikslar{% endblock %}
+{% block topbar_title %}Affikslar tafsiloti{% endblock %}
+{% block nav_affixes %}active{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="{% static 'css/admin/affixes.css' %}">
+
+{% endblock %}
+
+{% block content %}
+<div style="padding:28px 32px;max-width:1200px;">
+
+  <!-- Back + hero -->
+  <a href="/admin/dashboard/" class="d-inline-flex align-items-center gap-2 mb-4 text-decoration-none" style="color:#64748b;font-size:.83rem;"><i class="bi bi-chevron-left"></i> Dashboard</a>
+
+  <div class="mb-4">
+    <div style="font-size:1.35rem;font-weight:800;color:#0f172a;margin-bottom:4px;">Affikslar tafsiloti</div>
+    <div style="font-size:.84rem;color:#64748b;">Dataset bo'yicha affikslarning turi va ulush ko'rsatkichlari.</div>
+  </div>
+
+  <div id="affixError" style="display:none;margin-bottom:16px;padding:12px 16px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;font-size:.82rem;color:#f87171;"></div>
+
+  <!-- Chart + legend grid -->
+  <div class="aff-grid">
+    <!-- Pie chart -->
+    <div class="aff-panel">
+      <div class="aff-panel-title"><i class="bi bi-pie-chart me-1"></i>Ulush diagrammasi</div>
+      <div class="big-pie-wrap">
+        <canvas id="bigAffixPie"></canvas>
+      </div>
+      <div style="text-align:center;margin-bottom:16px;">
+        <span style="font-size:2.2rem;font-weight:800;color:#0f172a;" id="totalCount">—</span>
+        <span style="font-size:.8rem;color:#64748b;margin-left:6px;">jami affix</span>
+      </div>
+    </div>
+
+    <!-- Legend + bars -->
+    <div class="aff-panel">
+      <div class="aff-panel-title"><i class="bi bi-list-ul me-1"></i>Tur bo'yicha taqsimot</div>
+      <div class="aff-legend" id="affixLegend"></div>
+
+      <!-- Mini summary -->
+      <div style="margin-top:20px;padding:14px 16px;background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.15);border-radius:10px;">
+        <div style="font-size:.75rem;color:#6366f1;font-weight:700;margin-bottom:8px;"><i class="bi bi-info-circle me-1"></i>Izoh</div>
+        <div style="font-size:.78rem;color:#64748b;line-height:1.7;">
+          Kelishik qo'shimchalari eng ko'p uchraydi — bu o'zbek tilining agglutinativ xarakteriga mos.
+          Egalik va ko'plik ham yuqori ko'rsatkichda, yasalish eng kam tarqalgan.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-type detail cards -->
+  <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:14px;"><i class="bi bi-grid me-1"></i>Har bir tur batafsil</div>
+  <div class="aff-cards-grid" id="affCardsGrid"></div>
+
+  <!-- Full table -->
+  <div class="aff-panel">
+    <div class="aff-panel-title"><i class="bi bi-table me-1"></i>To'liq jadval</div>
+    <table class="aff-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Affix turi</th>
+          <th>Ulush</th>
+          <th>Soni (aniq)</th>
+          <th>Progress</th>
+          <th>Misol qo'shimchalar</th>
+        </tr>
+      </thead>
+      <tbody id="affTableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/affixes.js' %}"></script>
+{% endblock %}

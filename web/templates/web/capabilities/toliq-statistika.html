@@ -1,0 +1,137 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+
+  {% if not model_loaded %}
+  <div class="alert-error"><i class="bi bi-exclamation-triangle"></i> Model hozircha yuklanmagan.</div>
+  {% endif %}
+
+  {% if metrics %}
+  <div class="panel">
+    <div class="panel-title">Model ko'rsatkichlari</div>
+    <p style="color:var(--text-3);font-size:.9rem;margin-bottom:18px">Dataset: <strong>{{ metrics.dataset_name }}</strong> · FSM holatlari: <strong>{{ metrics.fsm_states }}</strong></p>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="sv">{{ metrics.total_words_display }}</div><div class="sl">O'quv misollar</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.word_accuracy }}%</div><div class="sl">So'z aniqligi</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.state_accuracy }}%</div><div class="sl">Holat aniqligi</div></div>
+      <div class="stat-box"><div class="sv">{{ metrics.boundary_f1 }}%</div><div class="sl">Boundary F1</div></div>
+    </div>
+    <div class="metric-row">
+      <div class="metric-chip"><div class="mc-lbl">Precision</div><div class="mc-val">{{ metrics.boundary_precision }}%</div></div>
+      <div class="metric-chip"><div class="mc-lbl">Recall</div><div class="mc-val">{{ metrics.boundary_recall }}%</div></div>
+      <div class="metric-chip"><div class="mc-lbl">O'rtacha ishonch</div><div class="mc-val">{{ metrics.average_confidence }}%</div></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="stats-grid">
+    {% for s in stats %}
+    <div class="stat-box"><div class="sv">{{ s.val }}</div><div class="sl">{{ s.lbl }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <div class="panel-title">Qo'shimchalar taqsimoti</div>
+    <div id="affixLoad" class="result-empty"><div class="spinner"></div>Dataset statistikasi yuklanmoqda...</div>
+    <div id="affixArea" class="hidden">
+      <p id="affixDataset" style="text-align:center;color:var(--text-3);font-size:.9rem;margin-bottom:16px"></p>
+      <div class="chart-wrap"><canvas id="affixChart"></canvas></div>
+      <div id="affixLegend" style="max-width:420px;margin:0 auto"></div>
+    </div>
+    <div id="affixError" class="hidden alert-error"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Tizim faolligi (oxirgi 30 kun)</div>
+    <div id="actLoad" class="result-empty"><div class="spinner"></div>Faollik ma'lumotlari yuklanmoqda...</div>
+    <div id="actArea" class="hidden">
+      <div class="metric-row" id="actSummary"></div>
+      <div class="chart-wrap" style="max-width:100%;height:240px"><canvas id="activityChart"></canvas></div>
+    </div>
+    <div id="actError" class="hidden alert-error"></div>
+  </div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+(async function() {
+  // Affix chart
+  const affixLoad = document.getElementById('affixLoad'), affixArea = document.getElementById('affixArea'), affixError = document.getElementById('affixError');
+  try {
+    const r = await fetch('/api/affix-stats/');
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    affixLoad.classList.add('hidden');
+    affixArea.classList.remove('hidden');
+    document.getElementById('affixDataset').textContent = `Dataset: ${d.dataset} · Jami: ${d.total.toLocaleString()} ta qo'shimcha`;
+    const cats = d.categories;
+    new Chart(document.getElementById('affixChart'), {
+      type: 'doughnut',
+      data: { labels: cats.map(c=>c.label), datasets: [{ data: cats.map(c=>c.count), backgroundColor: cats.map(c=>c.color), borderWidth: 2, borderColor: '#fff' }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '58%', plugins: { legend: { display: false } } }
+    });
+    document.getElementById('affixLegend').innerHTML = cats.map(c =>
+      `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem">
+        <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.color};margin-right:8px"></span>${c.label}</span>
+        <strong>${c.count.toLocaleString()} (${c.pct}%)</strong></div>`
+    ).join('');
+  } catch(e) {
+    affixLoad.classList.add('hidden');
+    affixError.classList.remove('hidden');
+    affixError.textContent = e.message;
+  }
+
+  // Activity chart
+  const actLoad = document.getElementById('actLoad'), actArea = document.getElementById('actArea'), actError = document.getElementById('actError');
+  try {
+    const r = await fetch('/api/activity-data/');
+    const d = await r.json();
+    if (!d.days) throw new Error('Faollik ma\'lumotlari topilmadi');
+    actLoad.classList.add('hidden');
+    actArea.classList.remove('hidden');
+    const days = d.days;
+    const total = days.reduce((s, x) => s + x.total, 0);
+    const peak = days.reduce((m, x) => x.total > m.total ? x : m, days[0]);
+    const avg = Math.round(total / days.length);
+    document.getElementById('actSummary').innerHTML =
+      `${UM.statChip('Jami so\'rov', total)}${UM.statChip('Kunlik o\'rtacha', avg)}${UM.statChip('Eng ko\'p (1 kun)', peak.total, 'var(--green-dark)')}`;
+    const labels = days.map(x => x.date.slice(5));
+    new Chart(document.getElementById('activityChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'So\'rovlar',
+          data: days.map(x => x.total),
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16,185,129,.12)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: .35,
+          pointRadius: 2,
+          pointHoverRadius: 5,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } },
+          y: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+  } catch(e) {
+    actLoad.classList.add('hidden');
+    actError.classList.remove('hidden');
+    actError.textContent = e.message;
+  }
+})();
+</script>
+{% endblock %}

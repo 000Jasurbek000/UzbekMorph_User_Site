@@ -1,0 +1,11 @@
+.stat-chip { padding:8px 14px; border-radius:10px; text-align:center; min-width:80px; }
+.stat-chip.green { background:var(--brand-soft); border:1px solid var(--brand-light); }
+.stat-chip.blue  { background:#eff6ff; border:1px solid #bfdbfe; }
+.stat-chip.gray  { background:var(--bg-muted); border:1px solid var(--border); }
+.stat-chip-lbl { font-size:.65rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+.stat-chip-val { font-size:1.1rem; font-weight:800; color:var(--text); }
+.stat-chip.green .stat-chip-val { color:var(--brand-dark); }
+.stat-chip.blue  .stat-chip-val { color:#2563eb; }
+
+.breakdown-row td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size:.88rem; color: var(--text-2); }
+.breakdown-row:last-child td { border-bottom:none; }

@@ -1,0 +1,42 @@
+{% extends "web/public_base.html" %}
+{% block title %}{{ capability.title }} — UzbekMorph{% endblock %}
+{% block content %}
+<section class="tool-page"><div class="container">
+  {% include "web/capabilities/_head.html" %}
+  <div class="panel">
+    <div class="panel-title">Matn kiriting</div>
+    <textarea id="textInput" class="tool-textarea" placeholder="Matn kiriting...">Bolalar maktablarimizdan kitoblarini olib kelishdi.</textarea>
+    <div class="ex-pills">
+      <span class="ex-pill">Bolalar maktabga borishdi.</span>
+      <span class="ex-pill">Do'stlarimning uylariga mehmonga keldik.</span>
+    </div>
+    <button class="btn btn-primary btn-lg" id="runBtn"><i class="bi bi-scissors"></i> Tokenizatsiya qilish</button>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Natija</div>
+    <div class="result-box" id="resultBox"><div class="result-empty"><i class="bi bi-textarea-t"></i>Matn kiriting — tokenlar shu yerda ko'rinadi</div></div>
+  </div>
+</div></section>
+{% endblock %}
+{% block extra_js %}
+<script>
+const input = document.getElementById('textInput'), box = document.getElementById('resultBox'), btn = document.getElementById('runBtn');
+async function run() {
+  const text = input.value.trim(); if (!text) return;
+  UM.showLoading(box); btn.disabled = true;
+  try {
+    const r = await fetch('/api/text-analyze/', { method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':UM.csrf()}, body: JSON.stringify({text}) });
+    const d = await r.json();
+    if (d.error) { UM.showError(box, d.error); return; }
+    const s = d.stats;
+    box.innerHTML = `<div class="metric-row">
+      ${UM.statChip('Tokenlar', s.tokens)}${UM.statChip("So'zlar", s.words, 'var(--green-dark)')}
+      ${UM.statChip('Sonlar', d.tokens.filter(t=>t.type==='number').length)}${UM.statChip('Tinish', d.tokens.filter(t=>t.type==='punct').length)}
+    </div><div class="token-flow">${UM.renderTokenFlow(d.tokens)}</div>`;
+  } catch(e) { UM.showError(box, 'Tarmoq xatosi: '+e.message); }
+  finally { btn.disabled = false; }
+}
+btn.addEventListener('click', run);
+UM.bindExamples('.ex-pill', input, run);
+</script>
+{% endblock %}
